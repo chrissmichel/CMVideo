@@ -17,7 +17,9 @@
     xmlns:uc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <DockPanel Background="#323232">
+    <Grid>
+    <!-- Library -->
+    <DockPanel x:Name="LibraryPanel" Background="#323232">
         <!--  Top Bar: Tabs + Actions  -->
         <materialDesign:ColorZone
             DockPanel.Dock="Top"
@@ -434,4 +436,10 @@
             </Grid>
         </Grid>
     </DockPanel>
+
+    <!-- Player (hidden until video selected) -->
+    <Grid x:Name="PlayerPanel" Visibility="Collapsed" Background="Black">
+        <uc:VideoView x:Name="VideoView" Background="Black" />
+    </Grid>
+    </Grid>
 </Window>

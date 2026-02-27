@@ -16,6 +16,19 @@
             <!--  Position slider  -->
         </Grid.RowDefinitions>
 
+        <!-- Back button — must live inside VideoView.Content so the WPF overlay receives clicks -->
+        <Button
+            Click="BackButton_Click"
+            Grid.Row="0"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            Margin="12"
+            Style="{StaticResource MaterialDesignIconButton}"
+            Foreground="White"
+            ToolTip="Back to Library">
+            <materialDesign:PackIcon Kind="ArrowLeft" Height="24" Width="24" />
+        </Button>
+
         <StackPanel
             Grid.Row="1"
             Height="auto"

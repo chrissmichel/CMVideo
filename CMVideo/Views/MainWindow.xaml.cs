@@ -11,6 +11,8 @@ using System.Windows.Forms;
 using System.Windows.Input;
 using CMVideo.Models;
 using CMVideo.Services;
+using System.Windows.Interop;
+using CMVideo.Views.Controls;
 
 namespace CMVideo.Views
 {
@@ -25,6 +27,14 @@ namespace CMVideo.Views
         private string _currentFolderPath;
         private readonly ThumbnailService _thumbnailService;
         private bool _isGridView = true;
+
+        // Player state
+        private MediaControls _mediaControls;
+        private bool _isFullScreen;
+        private WindowState _previousWindowState;
+        private WindowStyle _previousWindowStyle;
+        private ResizeMode _previousResizeMode;
+        private double _previousTop, _previousLeft, _previousWidth, _previousHeight;
 
         // Pagination fields
         private int _currentPage = 1;
@@ -219,7 +229,7 @@ namespace CMVideo.Views
         {
             if (sender is FrameworkElement element && element.Tag is string filePath)
             {
-                OpenPlayerWithVideo(filePath);
+                ShowPlayer(filePath);
             }
         }
 
@@ -239,23 +249,91 @@ namespace CMVideo.Views
             }
         }
 
-        /// <summary>
-        /// Opens the Player window with the specified video file
-        /// </summary>
-        private void OpenPlayerWithVideo(string filePath)
+        private void ShowPlayer(string filePath)
         {
-            try
+            LibraryPanel.Visibility = Visibility.Collapsed;
+            PlayerPanel.Visibility = Visibility.Visible;
+            Title = "CMVideo - " + Path.GetFileName(filePath);
+
+            _mediaControls = new MediaControls(VideoView, new List<string> { filePath });
+            _mediaControls.BackRequested += (s, e) => ShowLibrary();
+            VideoView.Content = _mediaControls;
+
+            // ComponentDispatcher intercepts Win32 WM_KEYDOWN before VLC's native HWND
+            // handles it, so keyboard shortcuts work even when the video surface has focus.
+            ComponentDispatcher.ThreadPreprocessMessage += OnPreprocessMessage;
+        }
+
+        private void ShowLibrary()
+        {
+            if (_isFullScreen) ToggleFullScreen();
+            ComponentDispatcher.ThreadPreprocessMessage -= OnPreprocessMessage;
+            // Detach media player from the native HWND so VLC stops rendering immediately,
+            // then null the Content to trigger MediaControls_Unloaded for full disposal.
+            VideoView.MediaPlayer = null;
+            VideoView.Content = null;
+            _mediaControls = null;
+            PlayerPanel.Visibility = Visibility.Collapsed;
+            LibraryPanel.Visibility = Visibility.Visible;
+            Title = "CMVideo - Media Library";
+        }
+
+        private void OnPreprocessMessage(ref MSG msg, ref bool handled)
+        {
+            const int WM_KEYDOWN = 0x0100;
+            if (msg.message != WM_KEYDOWN || _mediaControls == null) return;
+
+            var key = KeyInterop.KeyFromVirtualKey((int)msg.wParam);
+            switch (key)
             {
-                var player = new PlayerWindow(filePath);
-                player.Show();
+                case Key.Space:
+                    Dispatcher.InvokeAsync(() => _mediaControls?.PauseButton_Click(null, null));
+                    handled = true; break;
+                case Key.Left:
+                    Dispatcher.InvokeAsync(() => _mediaControls?.Rewind10_Click(null, null));
+                    handled = true; break;
+                case Key.Right:
+                    Dispatcher.InvokeAsync(() => _mediaControls?.Forward10_Click(null, null));
+                    handled = true; break;
+                case Key.F:
+                    Dispatcher.InvokeAsync(ToggleFullScreen);
+                    handled = true; break;
+                case Key.Escape:
+                    Dispatcher.InvokeAsync(() => { if (_isFullScreen) ToggleFullScreen(); else ShowLibrary(); });
+                    handled = true; break;
             }
-            catch (Exception ex)
+        }
+
+        private void ToggleFullScreen()
+        {
+            if (_isFullScreen)
             {
-                System.Windows.MessageBox.Show(
-                    $"Error opening video player: {ex.Message}",
-                    "Error",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                WindowStyle = _previousWindowStyle;
+                ResizeMode = _previousResizeMode;
+                Topmost = false;
+                WindowState = _previousWindowState;
+                Top = _previousTop;
+                Left = _previousLeft;
+                Width = _previousWidth;
+                Height = _previousHeight;
+                _isFullScreen = false;
+            }
+            else
+            {
+                _previousWindowState = WindowState;
+                _previousWindowStyle = WindowStyle;
+                _previousResizeMode = ResizeMode;
+                _previousTop = Top;
+                _previousLeft = Left;
+                _previousWidth = Width;
+                _previousHeight = Height;
+
+                WindowState = WindowState.Normal;
+                WindowStyle = WindowStyle.None;
+                ResizeMode = ResizeMode.NoResize;
+                Topmost = true;
+                WindowState = WindowState.Maximized;
+                _isFullScreen = true;
             }
         }
 
