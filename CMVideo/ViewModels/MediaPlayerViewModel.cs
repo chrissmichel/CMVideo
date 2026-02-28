@@ -7,7 +7,6 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using LibVLCSharp.Shared;
-using MaterialDesignThemes.Wpf;
 using CMVideo.Commands;
 
 namespace CMVideo.ViewModels
@@ -32,8 +31,8 @@ namespace CMVideo.ViewModels
         private int _volume = 50;
         private bool _isLooping;
         private bool _isDraggingSlider;
-        private PackIconKind _playPauseIcon = PackIconKind.PauseBox;
-        private PackIconKind _repeatIcon = PackIconKind.RepeatOff;
+        private string _playPauseIcon = "Pause";
+        private string _repeatIcon = "RepeatOff";
 
         public event PropertyChangedEventHandler PropertyChanged;
 
@@ -111,7 +110,7 @@ namespace CMVideo.ViewModels
             }
         }
 
-        public PackIconKind PlayPauseIcon
+        public string PlayPauseIcon
         {
             get => _playPauseIcon;
             private set
@@ -124,7 +123,7 @@ namespace CMVideo.ViewModels
             }
         }
 
-        public PackIconKind RepeatIcon
+        public string RepeatIcon
         {
             get => _repeatIcon;
             private set
@@ -339,12 +338,12 @@ namespace CMVideo.ViewModels
 
         private void UpdatePlayPauseIcon()
         {
-            PlayPauseIcon = _mediaPlayer?.IsPlaying == true ? PackIconKind.PauseBox : PackIconKind.PlayBox;
+            PlayPauseIcon = _mediaPlayer?.IsPlaying == true ? "Pause" : "Play";
         }
 
         private void UpdateRepeatIcon()
         {
-            RepeatIcon = IsLooping ? PackIconKind.RepeatOnce : PackIconKind.RepeatOff;
+            RepeatIcon = IsLooping ? "RepeatOnce" : "RepeatOff";
         }
 
         protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = null)

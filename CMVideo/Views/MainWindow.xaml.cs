@@ -239,13 +239,10 @@ namespace CMVideo.Views
         private void ViewToggle_Click(object sender, RoutedEventArgs e)
         {
             _isGridView = !_isGridView;
-            // TODO: Implement list view template switching if needed
-            // For now, just update the icon
-            if (ViewToggleButton.Content is MaterialDesignThemes.Wpf.PackIcon icon)
+            if (ViewToggleButton.Content is System.Windows.Shapes.Path path)
             {
-                icon.Kind = _isGridView
-                    ? MaterialDesignThemes.Wpf.PackIconKind.ViewGrid
-                    : MaterialDesignThemes.Wpf.PackIconKind.ViewList;
+                var key = _isGridView ? "Icon.ViewGrid" : "Icon.ViewList";
+                path.Data = (System.Windows.Media.Geometry)FindResource(key);
             }
         }
 
