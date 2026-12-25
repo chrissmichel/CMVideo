@@ -1,18 +1,18 @@
 <!-- MusicBee's arrangement: one slim row with the title over the seek bar. -->
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:CMVideo.App.ViewModels" xmlns:c="using:CMVideo.App.Controls"
+             xmlns:vm="using:CMVideo.App.ViewModels" xmlns:c="using:CMVideo.App.Controls" xmlns:pl="using:CMVideo.App.Views.PlayerLayouts"
              x:Class="CMVideo.App.Views.PlayerLayouts.StripLayout" x:DataType="vm:PlayerViewModel">
   <Grid ColumnDefinitions="Auto,*,Auto" Height="60" Margin="18,0">
     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-      <Button Classes="flat" Width="40" Command="{Binding PreviousCommand}" ToolTip.Tip="Previous (Ctrl+Left)"><Path Classes="glyph" Data="{StaticResource IconPrevious}" /></Button>
-      <Button Classes="flat" Width="40" Height="34" Command="{Binding PlayPauseCommand}" ToolTip.Tip="Play or pause (Space)">
+      <Button Classes="flat" Width="40" Command="{Binding PreviousCommand}" c:KeyTip.Text="Previous" c:KeyTip.Action="PreviousSong"><Path Classes="glyph" Data="{StaticResource IconPrevious}" /></Button>
+      <Button Classes="flat" Width="40" Height="34" Command="{Binding PlayPauseCommand}" c:KeyTip.Text="Play or pause" c:KeyTip.Action="PlayPause">
         <Panel>
           <Path Classes="glyph" Data="{StaticResource IconPlay}" IsVisible="{Binding !IsPlaying}" />
           <Path Classes="glyph" Data="{StaticResource IconPause}" IsVisible="{Binding IsPlaying}" />
         </Panel>
       </Button>
-      <Button Classes="flat" Width="40" Command="{Binding NextCommand}" ToolTip.Tip="Next (Ctrl+Right)"><Path Classes="glyph" Data="{StaticResource IconNext}" /></Button>
-      <Button Classes="flat" Margin="24,0,0,0" Command="{Binding ToggleMuteCommand}" ToolTip.Tip="Mute"><Path Classes="glyph" Data="{StaticResource IconVolume}" /></Button>
+      <Button Classes="flat" Width="40" Command="{Binding NextCommand}" c:KeyTip.Text="Next" c:KeyTip.Action="NextSong"><Path Classes="glyph" Data="{StaticResource IconNext}" /></Button>
+      <Button Classes="flat volume" Margin="24,0,0,0" Command="{Binding ToggleMuteCommand}" c:KeyTip.Text="Mute" c:KeyTip.Action="Mute"><Path Classes="glyph" Data="{StaticResource IconVolume}" /></Button>
       <c:SeekBar Width="80" Height="24" Thickness="2" Value="{Binding Volume}" Unit="Percent" DragCommand="{Binding SetVolumeCommand}" VerticalAlignment="Center" />
     </StackPanel>
 
@@ -21,7 +21,7 @@
                  IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNull}}" />
       <TextBlock HorizontalAlignment="Center" Foreground="{DynamicResource ErrorText}" Text="{Binding Error}" TextTrimming="CharacterEllipsis" />
       <TextBlock Grid.Column="1" Text="{Binding TimesText}" Foreground="{DynamicResource TextColor}" />
-      <c:SeekBar Grid.Row="1" Grid.ColumnSpan="2" Thickness="{DynamicResource SeekThickness}" Value="{Binding PositionSeconds}" Maximum="{Binding DurationSeconds}"
+      <c:SeekBar Grid.Row="1" Grid.ColumnSpan="2" Thickness="{DynamicResource SeekThickness}" Loop="{Binding Loop}" Value="{Binding PositionSeconds}" Maximum="{Binding DurationSeconds}"
                  Unit="Time" ChosenCommand="{Binding SeekToCommand}" IsEnabled="{Binding HasMedia}" />
     </Grid>
 
@@ -34,6 +34,7 @@
           <TextBlock Text="1" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource TextColor}" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsRepeatOne}" />
         </Panel>
       </Button>
+      <pl:LoopButton />
     </StackPanel>
   </Grid>
 </UserControl>

@@ -23,7 +23,15 @@ public sealed class LoudnessService(AppDatabase database) : IDisposable
     {
         // Known songs don't have to wait in line behind new ones.
         if (await Task.Run(() => database.LoadLoudness(track)) is { } saved) return saved.Length == 0 ? null : new Loudness(saved, wasSaved: true);
-        return await MeasureAsync(track);
+        return await Task.Run(() => IsOnlyOnline(track.Path)) ? null : await MeasureAsync(track);
+    }
+
+    /// <summary>Files that OneDrive keeps online would be downloaded by reading them. A graph is not worth that.</summary>
+    private static bool IsOnlyOnline(string path)
+    {
+        const FileAttributes recallOnDataAccess = (FileAttributes)0x400000;
+        try { return (File.GetAttributes(path) & (recallOnDataAccess | FileAttributes.Offline)) != 0; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; } // reading it will tell
     }
 
     private Task<Loudness?> MeasureAsync(Track track)

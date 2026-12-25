@@ -26,6 +26,8 @@ public sealed class VideoPlayer : ITransport, IDisposable
     private int _framePosted;
     private double _volume = 0.7;
     private volatile bool _wantsToPlay;
+    private volatile LoopRange? _loop;
+    private int _isLooping; // 1 while VLC is on its way back to the start of the loop
 
     // VLC keeps raw pointers to these; fields stop them from being garbage collected.
     private readonly MediaPlayer.LibVLCVideoFormatCb _format;
@@ -63,6 +65,8 @@ public sealed class VideoPlayer : ITransport, IDisposable
             Run(p => p.Volume = (int)(_volume * 100));
         }
     }
+
+    public LoopRange? Loop { get => _loop; set => _loop = value; }
 
     public void Play(string path)
     {
@@ -123,9 +127,22 @@ public sealed class VideoPlayer : ITransport, IDisposable
         var player = new MediaPlayer(_vlc) { EnableHardwareDecoding = true };
         player.SetVideoFormatCallbacks(_format, _cleanup);
         player.SetVideoCallbacks(_lock, null, _display);
+        player.TimeChanged += (_, e) => LoopAt(e.Time);
         player.EndReached += (_, _) => { _wantsToPlay = false; Ended?.Invoke(); };
         player.EncounteredError += (_, _) => { _wantsToPlay = false; Failed?.Invoke("This video could not be played."); };
         _player = player;
+    }
+
+    /// <summary>VLC tells the time a few times a second. Once a video has ended it can't go back, so the loop turns a little earlier.</summary>
+    private void LoopAt(long time)
+    {
+        if (_loop is not { } loop || time < Math.Min(loop.End.TotalMilliseconds, Duration.TotalMilliseconds - 400)) return;
+        if (Interlocked.Exchange(ref _isLooping, 1) == 1) return;
+        Run(p =>
+        {
+            p.Time = (long)loop.Start.TotalMilliseconds;
+            Volatile.Write(ref _isLooping, 0);
+        });
     }
 
     /// <summary>Read before playback starts, because VLC must not be called from its own callbacks.</summary>

@@ -35,9 +35,13 @@
   </Style>
   <Style Selector="Window.moving Button.flat:pressed, Window.moving Button.glossy:pressed, Window.moving Button.round:pressed"><Setter Property="RenderTransform" Value="scale(0.97)" /></Style>
 
+  <!-- The hand shows on everything that does something with a single click, and nowhere else. Rows that are
+       only selected by a click (songs, videos) keep the arrow, as do the window's own buttons and the scroll bars. -->
+  <Style Selector=":is(Button), ComboBox, ComboBoxItem, MenuItem, ListBox.choice > ListBoxItem, ListBox.cards > ListBoxItem, ListBox.tabs > ListBoxItem, ListBox.side:not(.double) > ListBoxItem"><Setter Property="Cursor" Value="Hand" /></Style>
+  <Style Selector="RepeatButton.page, Button.caption"><Setter Property="Cursor" Value="Arrow" /></Style>
+
   <!-- Only its content, for pictures and text that can be clicked -->
   <Style Selector="Button.bare">
-    <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Name="Face" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
@@ -212,6 +216,7 @@
   <Style Selector="TextBlock.current"><Setter Property="Foreground" Value="{DynamicResource PlayingText}" /><Setter Property="FontWeight" Value="Bold" /></Style>
 
   <Style Selector="TextBox">
+    <Setter Property="Cursor" Value="Ibeam" />
     <Setter Property="Background" Value="{DynamicResource InputBackground}" />
     <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
     <Setter Property="CaretBrush" Value="{DynamicResource TextColor}" />
@@ -306,6 +311,84 @@
     <Setter Property="MaxWidth" Value="600" />
   </Style>
 
+  <!-- Right-click menus. The row under the pointer turns into a block of the opposite color. -->
+  <Style Selector="ContextMenu">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontFamily" Value="{DynamicResource SkinFont}" />
+    <Setter Property="FontWeight" Value="{DynamicResource SkinFontWeight}" />
+    <Setter Property="Background" Value="{DynamicResource MenuFace}" />
+    <Setter Property="MinWidth" Value="280" />
+    <Setter Property="MaxWidth" Value="420" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource PanelCorner}" Padding="0,8">
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled"><ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" KeyboardNavigation.TabNavigation="Continue" /></ScrollViewer>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ContextMenu MenuItem">
+    <Setter Property="Foreground" Value="{DynamicResource MenuInk}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Face" Background="Transparent" Height="36" Padding="16,0">
+          <Grid ColumnDefinitions="*,Auto">
+            <ContentPresenter Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+            <TextBlock Name="Keys" Grid.Column="1" Text="{TemplateBinding InputGesture, Converter={x:Static c:KeyText.Converter}}" Foreground="{TemplateBinding Foreground}" Margin="24,0,0,0" VerticalAlignment="Center" />
+            <Path Name="Check" Grid.Column="1" Data="{StaticResource IconCheck}" Width="16" Height="16" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" IsVisible="False" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ContextMenu MenuItem.chosen /template/ Path#Check"><Setter Property="IsVisible" Value="True" /></Style>
+  <Style Selector="ContextMenu MenuItem.heading"><Setter Property="FontWeight" Value="Bold" /><Setter Property="Opacity" Value="1" /></Style>
+  <Style Selector="ContextMenu MenuItem:selected"><Setter Property="Foreground" Value="{DynamicResource MenuOnInk}" /><Setter Property="FontWeight" Value="Bold" /></Style>
+  <Style Selector="ContextMenu MenuItem:selected /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource MenuOn}" /></Style>
+  <Style Selector="ContextMenu Separator">
+    <Setter Property="Height" Value="17" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="Background" Value="{DynamicResource MenuLine}" />
+    <Setter Property="Template"><ControlTemplate><Border Height="1" Margin="16,0" Background="{TemplateBinding Background}" /></ControlTemplate></Setter>
+  </Style>
+  <!-- Ink: dark in light and dark mode, like the player -->
+  <Style Selector="ContextMenu.ink"><Setter Property="Background" Value="{DynamicResource ChoiceOn}" /></Style>
+  <Style Selector="ContextMenu.ink MenuItem"><Setter Property="Foreground" Value="{DynamicResource ChoiceOnText}" /></Style>
+  <Style Selector="ContextMenu.ink MenuItem:selected"><Setter Property="Foreground" Value="{DynamicResource ChoiceOn}" /></Style>
+  <Style Selector="ContextMenu.ink MenuItem:selected /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource ChoiceOnText}" /></Style>
+  <Style Selector="ContextMenu.ink Separator"><Setter Property="Background" Value="{DynamicResource ChoiceOnText}" /><Setter Property="Opacity" Value="0.3" /></Style>
+  <Style Selector="PopupRoot"><Setter Property="Background" Value="Transparent" /><Setter Property="TransparencyLevelHint" Value="Transparent" /></Style>
+  <Style Selector="TextBox"><Setter Property="ContextFlyout" Value="{x:Null}" /></Style> <!-- it gets the same menu as everything else -->
+
+  <!-- The keys of a shortcut in Settings. They turn dark while waiting for new ones. -->
+  <Style Selector="Button.keys">
+    <Setter Property="Height" Value="34" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Background" Value="{DynamicResource ButtonFace}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Face" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ButtonCorner}" Padding="14,0">
+          <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.keys.listening"><Setter Property="Background" Value="{DynamicResource ChoiceOn}" /><Setter Property="Foreground" Value="{DynamicResource ChoiceOnText}" /><Setter Property="FontWeight" Value="Bold" /></Style>
+
+  <!-- The arrow of a folder turns when it opens. -->
+  <Style Selector="Button.fold Path"><Setter Property="RenderTransform" Value="rotate(0deg)" /></Style>
+  <Style Selector="Button.fold.open Path"><Setter Property="RenderTransform" Value="rotate(90deg)" /></Style>
+  <Style Selector="Window.moving Button.fold Path">
+    <Setter Property="Transitions"><Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" Easing="0.23,1,0.32,1" /></Transitions></Setter>
+  </Style>
+  <Style Selector="TextBlock.crumb"><Setter Property="Foreground" Value="{DynamicResource TextHeading}" /></Style>
+  <Style Selector="TextBlock.crumb.last"><Setter Property="FontWeight" Value="Bold" /></Style>
+  <Style Selector="ListBox.icons > ListBoxItem"><Setter Property="Padding" Value="13,0" /><Setter Property="Height" Value="36" /></Style>
+  <Style Selector="ListBox.icons Path"><Setter Property="Width" Value="18" /><Setter Property="Height" Value="18" /></Style>
+  <Style Selector="ListBox.icons > ListBoxItem:selected Path.line"><Setter Property="Stroke" Value="{DynamicResource ChoiceOnText}" /></Style>
+
   <!-- Slim scrollbars -->
   <Style Selector="ScrollBar:vertical">
     <Setter Property="Template">
@@ -359,6 +442,7 @@
   <Style Selector=":is(c|DragBar)">
     <Setter Property="NumberFace" Value="{DynamicResource NumberFace}" />
     <Setter Property="NumberInk" Value="{DynamicResource NumberInk}" />
+    <Setter Property="Marks" Value="{DynamicResource TextColor}" />
     <Setter Property="Cursor" Value="Hand" />
   </Style>
   <Style Selector="c|SongGraph">

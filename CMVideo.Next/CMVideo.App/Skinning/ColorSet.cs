@@ -5,13 +5,13 @@ namespace CMVideo.App.Skinning;
 /// <summary>The few colors the album look is drawn with. Skins refer to them as "@ground", "@ink" and so on.</summary>
 public sealed record ColorSet(
     Color Ground, Color Light, Color Quiet, Color Played, Color Ink,
-    Color Bar, Color BarInk, Color BarQuiet, Color Number, Color NumberInk)
+    Color Bar, Color BarInk, Color BarQuiet, Color Number, Color NumberInk, Color Menu, Color MenuLine)
 {
     /// <summary>The names skins use, in the order of the colors above.</summary>
     public static readonly IReadOnlyList<string> Names =
-        ["ground", "light", "quiet", "played", "ink", "bar", "barInk", "barQuiet", "number", "numberInk"];
+        ["ground", "light", "quiet", "played", "ink", "bar", "barInk", "barQuiet", "number", "numberInk", "menu", "menuLine"];
 
-    public IReadOnlyList<Color> All => [Ground, Light, Quiet, Played, Ink, Bar, BarInk, BarQuiet, Number, NumberInk];
+    public IReadOnlyList<Color> All => [Ground, Light, Quiet, Played, Ink, Bar, BarInk, BarQuiet, Number, NumberInk, Menu, MenuLine];
 }
 
 /// <summary>
@@ -37,11 +37,12 @@ public sealed record AlbumColor(double Lightness, double Chroma, double Hue, dou
     public ColorSet Bright()
     {
         Color ink = Oklch.ToColor(0.215, HasInkHue ? 0.035 : Math.Min(0.035, C * 0.4), DarkHue), ground = Oklch.ToColor(L, C, Hue);
-        return new ColorSet(ground, Oklch.ToColor(L + 0.065, C * 0.8, Hue), Oklch.ToColor(L - 0.115, C, Hue), Oklch.ToColor(L - 0.24, C * 0.95, Hue), ink,
-            ink, ground, Oklch.ToColor(0.40, HasInkHue ? 0.05 : Math.Min(0.05, C * 0.5), DarkHue), ink, ground);
+        Color light = Oklch.ToColor(L + 0.065, C * 0.8, Hue), quiet = Oklch.ToColor(L - 0.115, C, Hue);
+        return new ColorSet(ground, light, quiet, Oklch.ToColor(L - 0.24, C * 0.95, Hue), ink,
+            ink, ground, Oklch.ToColor(0.40, HasInkHue ? 0.05 : Math.Min(0.05, C * 0.5), DarkHue), ink, ground, light, quiet);
     }
 
-    /// <summary>A pale tint for browsing, where the full color would be too much.</summary>
+    /// <summary>A pale tint for browsing, where the full color would be too much. Menus keep it, to stand out.</summary>
     public ColorSet Soft()
     {
         double c = Math.Min(C, Oklch.StrongestChroma(L, C, Hue));
@@ -55,9 +56,9 @@ public sealed record AlbumColor(double Lightness, double Chroma, double Hue, dou
     public ColorSet Dark()
     {
         Color bar = Oklch.ToColor(0.205, Math.Min(0.05, C * 0.5), DarkHue), barInk = Oklch.ToColor(0.80, C * 0.9, Hue);
-        return new ColorSet(Oklch.ToColor(0.27, Math.Min(0.06, C * 0.6), DarkHue), Oklch.ToColor(0.35, Math.Min(0.07, C * 0.6), DarkHue),
-            Oklch.ToColor(0.42, C * 0.6, Hue), Oklch.ToColor(0.60, C * 0.9, Hue), Oklch.ToColor(0.90, Math.Min(0.06, C * 0.5), Hue),
-            bar, barInk, Oklch.ToColor(0.40, HasInkHue ? 0.05 : Math.Min(0.05, C * 0.5), DarkHue), barInk, bar);
+        Color light = Oklch.ToColor(0.35, Math.Min(0.07, C * 0.6), DarkHue), quiet = Oklch.ToColor(0.42, C * 0.6, Hue);
+        return new ColorSet(Oklch.ToColor(0.27, Math.Min(0.06, C * 0.6), DarkHue), light, quiet, Oklch.ToColor(0.60, C * 0.9, Hue), Oklch.ToColor(0.90, Math.Min(0.06, C * 0.5), Hue),
+            bar, barInk, Oklch.ToColor(0.40, HasInkHue ? 0.05 : Math.Min(0.05, C * 0.5), DarkHue), barInk, bar, light, quiet);
     }
 
     private static AlbumColor FromDegrees(double lightness, double chroma, double degrees) =>

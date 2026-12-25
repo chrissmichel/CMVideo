@@ -23,12 +23,12 @@ public sealed partial class PlayerViewModel : ObservableObject
     [ObservableProperty] private Bitmap? _coverColors;
     [ObservableProperty] private Bitmap? _cover;
     [ObservableProperty] private bool _isPlaying;
-    [ObservableProperty] private bool _hasMedia;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(PlayPauseCommand))] private bool _hasMedia;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(PositionText), nameof(PositionOfDuration))] private double _positionSeconds;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(DurationText), nameof(PositionOfDuration))] private double _durationSeconds;
     [ObservableProperty] private double[]? _heights;
     [ObservableProperty] private bool _isSlim;
-    [ObservableProperty] private bool _hasTrack;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(NextCommand), nameof(PreviousCommand))] private bool _hasTrack;
 
     /// <summary>While the user drags through the song: where they are. The song itself plays on.</summary>
     [ObservableProperty] private double _previewSeconds;
@@ -41,8 +41,12 @@ public sealed partial class PlayerViewModel : ObservableObject
     {
         _services = services;
         _active = services.Audio;
+        Loop = new SongLoop(() => _active.Position.TotalSeconds);
         _volume = services.Settings.Volume;
         services.Audio.Volume = services.Video.Volume = _volume;
+
+        Loop.Changed += ApplyLoop;
+        Loop.Started += () => { if (!_active.IsPlaying) PlayPause(); };
 
         services.Audio.TrackEnded += () => Dispatcher.UIThread.Post(() => PlayCurrentOrStop(Queue.TrackEnded()));
         services.Audio.Failed += message => Dispatcher.UIThread.Post(() => Fail(message));
@@ -53,6 +57,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     }
 
     public PlayQueue Queue { get; } = new();
+    public SongLoop Loop { get; }
     public Track? CurrentTrack { get; private set; }
     public string PositionText => TimeText.Format(PositionSeconds);
     public string DurationText => TimeText.Format(DurationSeconds);
@@ -89,8 +94,40 @@ public sealed partial class PlayerViewModel : ObservableObject
         PlayCurrentOrStop(Queue.Current);
     }
 
+    public void PlayShuffled(IReadOnlyList<Track> tracks)
+    {
+        IsShuffling = true;
+        PlayTracks(tracks, Random.Shared.Next(tracks.Count));
+    }
+
+    /// <summary>Goes to one of the upcoming songs. 0 is the next one.</summary>
+    public void SkipTo(int place)
+    {
+        if (place < 0) return;
+        Queue.SkipTo(place);
+        PlayCurrentOrStop(Queue.Current);
+    }
+
+    /// <summary>Puts songs right after the current one. When nothing is playing, they start.</summary>
+    public void PlayNext(IReadOnlyList<Track> tracks)
+    {
+        if (CurrentTrack is null) PlayTracks(tracks, 0);
+        else Queue.PlayNext(tracks);
+    }
+
+    /// <summary>Puts songs after the others the user added. When nothing is playing, they start.</summary>
+    public void AddToQueue(IReadOnlyList<Track> tracks)
+    {
+        if (CurrentTrack is null) PlayTracks(tracks, 0);
+        else Queue.Append(tracks);
+    }
+
+    /// <summary>Louder or quieter by a part of the whole range, in whole percents.</summary>
+    public void ChangeVolume(double by) => Volume = Math.Clamp(Math.Round(Volume + by, 2), 0, 1);
+
     public void PlayVideo(VideoFile video)
     {
+        Loop.Clear();
         _services.Audio.Stop();
         SetCurrentTrack(null);
         Cover = null;
@@ -107,11 +144,12 @@ public sealed partial class PlayerViewModel : ObservableObject
     [RelayCommand]
     private void SeekTo(double seconds)
     {
+        if (seconds >= Loop.End) seconds = Loop.Start ?? 0; // the loop would go there anyway
         PositionSeconds = seconds;
         _active.Seek(TimeSpan.FromSeconds(seconds));
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasMedia))]
     private void PlayPause()
     {
         if (!HasMedia) return;
@@ -120,18 +158,19 @@ public sealed partial class PlayerViewModel : ObservableObject
         IsPlaying = _active.IsPlaying;
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasTrack))]
     private void Next()
     {
         if (CurrentTrack is not null && Queue.Next() is { } track) PlayCurrentOrStop(track);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasTrack))]
     private void Previous()
     {
         if (CurrentTrack is null) return;
-        // As in most players: a few seconds in, Previous restarts the song first.
-        if (PositionSeconds > 3 && _services.Settings.PreviousRestartsSong) SeekTo(0);
+        // As in most players: a few seconds in, Previous restarts the song (or the loop) first.
+        double start = Loop.IsOn ? Loop.Start ?? 0 : 0;
+        if (PositionSeconds > start + 3 && _services.Settings.PreviousRestartsSong) SeekTo(start);
         else PlayCurrentOrStop(Queue.Previous());
     }
 
@@ -171,6 +210,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     private void PlayCurrentOrStop(Track? track)
     {
         _services.Video.Stop();
+        Loop.Clear();
         if (track is null)
         {
             _services.Audio.Stop();
@@ -187,6 +227,13 @@ public sealed partial class PlayerViewModel : ObservableObject
         SetCurrentTrack(track);
         _ = ShowCoverAsync(track);
         _ = ShowGraphAsync(track);
+    }
+
+    /// <summary>Moves first and loops second: the other way round, the player could turn back twice.</summary>
+    private void ApplyLoop(double? from)
+    {
+        if (from is { } seconds) SeekTo(seconds);
+        _active.Loop = Loop.Range;
     }
 
     private void Begin(ITransport transport, string title, string subtitle)

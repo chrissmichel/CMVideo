@@ -10,6 +10,9 @@ public interface ITransport
     /// <summary>0 to 1.</summary>
     double Volume { get; set; }
 
+    /// <summary>The part to play over and over, or null to play on to the end.</summary>
+    LoopRange? Loop { get; set; }
+
     void Pause();
     void Resume();
     void Stop();

@@ -1,7 +1,7 @@
-<!-- Now Playing in the default look: the cover, the artist or the lyrics, and the song as a landscape. -->
+<!-- Now Playing: the cover, the artist or the lyrics, and the songs that follow. The song is a landscape below, or the artwork fills the height. -->
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:CMVideo.App.ViewModels" xmlns:c="using:CMVideo.App.Controls" xmlns:v="using:CMVideo.App.Views"
-             x:Class="CMVideo.App.Views.LandscapeView" x:DataType="vm:NowPlayingViewModel">
+             x:Class="CMVideo.App.Views.SongView" x:DataType="vm:NowPlayingViewModel">
   <Grid RowDefinitions="*,Auto">
     <Grid Name="Top" ColumnDefinitions="Auto,*" IsVisible="{Binding Track, Converter={x:Static ObjectConverters.IsNotNull}}">
       <Button Name="CoverButton" Classes="bare" Click="Cover_Click" ToolTip.Tip="Open the album" Background="{DynamicResource GraphQuiet}">
@@ -11,14 +11,14 @@
         </Panel>
       </Button>
 
-      <Grid Grid.Column="1" RowDefinitions="Auto,*" Margin="40,14,40,16">
-        <StackPanel Name="Titles">
+      <Grid Name="Side" Grid.Column="1" RowDefinitions="Auto,Auto,*" ColumnDefinitions="*,Auto" Margin="40,14,40,16">
+        <StackPanel Name="Titles" Grid.Row="1">
           <TextBlock Name="TitleText" Classes="title" Text="{Binding Track.Title}" FontSize="76" TextTrimming="CharacterEllipsis" />
           <TextBlock Text="{Binding Byline}" FontSize="18" TextTrimming="CharacterEllipsis" />
         </StackPanel>
 
-        <c:ZoomPanel Grid.Row="1" Margin="-12,22,0,0" Target="{Binding $parent[Window].((vm:MainViewModel)DataContext).Zoom, FallbackValue=1}">
-          <Grid ColumnDefinitions="*,Auto" Margin="12,0,0,0">
+        <c:ZoomPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="-12,22,0,0" Target="{Binding $parent[Window].((vm:MainViewModel)DataContext).Zoom, FallbackValue=1}">
+          <Grid ColumnDefinitions="*,Auto" RowDefinitions="*,Auto" Margin="12,0,0,0">
             <Grid RowDefinitions="Auto,*">
               <ListBox Name="Tabs" Classes="tabs" SelectedIndex="0" Margin="-12,0,0,0" SelectionChanged="Tabs_SelectionChanged">
                 <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
@@ -30,7 +30,7 @@
                 <ListBoxItem Name="LyricsTab" Content="Lyrics" />
               </ListBox>
 
-              <Grid Name="ArtistPanel" Grid.Row="1" RowDefinitions="Auto,Auto" VerticalAlignment="Top" Margin="0,12,0,0" IsVisible="{Binding !Lyrics.IsOpen}">
+              <Grid Name="ArtistPanel" Grid.Row="1" RowDefinitions="*,Auto" VerticalAlignment="Top" Margin="0,12,0,0" IsVisible="{Binding !Lyrics.IsOpen}">
                 <ScrollViewer Name="BiographyScroll" HorizontalScrollBarVisibility="Disabled">
                   <StackPanel MaxWidth="600" HorizontalAlignment="Left">
                     <TextBlock Text="{Binding BiographyStatus}" FontSize="16" LineHeight="26" TextWrapping="Wrap" IsVisible="{Binding BiographyStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
@@ -39,7 +39,7 @@
                 </ScrollViewer>
                 <StackPanel Name="CreditRow" Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0" IsVisible="{Binding SourceName, Converter={x:Static ObjectConverters.IsNotNull}}">
                   <Button Classes="bare" Click="Source_Click" ToolTip.Tip="Open the source in your browser"><TextBlock Text="{Binding Credit}" /></Button>
-                  <Button Classes="bare" Click="More_Click" IsVisible="{Binding HasLongBiography}"><TextBlock Name="MoreText" Text="Read the rest" FontWeight="Bold" /></Button>
+                  <Button Name="MoreButton" Classes="bare" Click="More_Click" IsVisible="False"><TextBlock Name="MoreText" Text="Read the rest" FontWeight="Bold" /></Button>
                 </StackPanel>
               </Grid>
 
@@ -63,12 +63,14 @@
             </StackPanel>
           </Grid>
         </c:ZoomPanel>
+
+        <ListBox Name="LookChoice" Classes="choice" ScrollViewer.VerticalScrollBarVisibility="Disabled" ItemsSource="{Binding SongLooks}" SelectedItem="{Binding SongLook}" HorizontalAlignment="Right" VerticalAlignment="Top" />
       </Grid>
     </Grid>
 
     <TextBlock Text="Play a song to see it here." FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding Track, Converter={x:Static ObjectConverters.IsNull}}" />
 
-    <c:Landscape Name="Hills" Grid.Row="1" Height="256" Unit="Time" Heights="{Binding Player.Heights}" Value="{Binding Player.PositionSeconds}" Maximum="{Binding Player.DurationSeconds}"
+    <c:Landscape Name="Hills" Grid.Row="1" Height="256" Unit="Time" Heights="{Binding Player.Heights}" Loop="{Binding Player.Loop}" Value="{Binding Player.PositionSeconds}" Maximum="{Binding Player.DurationSeconds}"
                  IsEnabled="{Binding Player.HasTrack}" IsHeld="{Binding Player.IsSeeking, Mode=OneWayToSource}" DragCommand="{Binding Player.PreviewCommand}" ChosenCommand="{Binding Player.SeekToCommand}" />
   </Grid>
 </UserControl>

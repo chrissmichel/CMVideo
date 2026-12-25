@@ -19,6 +19,7 @@ public sealed class AppServices : IDisposable
         Directory.CreateDirectory(dataFolder);
         _settingsPath = Path.Combine(dataFolder, "settings.json");
         Settings = AppSettings.Load(_settingsPath);
+        Shortcuts = new Shortcuts(Settings);
         Database = new AppDatabase(Path.Combine(dataFolder, "library.db"));
         Scanner = new LibraryScanner(Database);
         Covers = new CoverLoader(Path.Combine(dataFolder, "Covers"));
@@ -43,6 +44,7 @@ public sealed class AppServices : IDisposable
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CMVideo.Next");
 
     public AppSettings Settings { get; }
+    public Shortcuts Shortcuts { get; }
     public AppDatabase Database { get; }
     public LibraryScanner Scanner { get; }
     public CoverLoader Covers { get; }
@@ -60,6 +62,9 @@ public sealed class AppServices : IDisposable
     /// <summary>The folders to scan: the user's choice, or Music and Videos until they choose.</summary>
     public IReadOnlyList<string> Folders => Settings.Folders
         ?? [Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), Environment.GetFolderPath(Environment.SpecialFolder.MyVideos)];
+
+    /// <summary>Opens a folder in File Explorer, or the folder of a file with the file selected.</summary>
+    public Action<string> ShowInExplorer { get; set; } = path => System.Diagnostics.Process.Start("explorer.exe", Directory.Exists(path) ? $"\"{path}\"" : $"/select,\"{path}\"")?.Dispose();
 
     public void SaveSettings() => Settings.Save(_settingsPath);
 

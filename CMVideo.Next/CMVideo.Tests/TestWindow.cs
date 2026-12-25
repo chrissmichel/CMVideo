@@ -53,7 +53,7 @@ public sealed class TestWindow : IDisposable
 
         string data = Path.Combine(_root, "data");
         Directory.CreateDirectory(data);
-        new AppSettings { Volume = 0, Folders = [music] }.Save(Path.Combine(data, "settings.json"));
+        new AppSettings { Volume = 0, Folders = [music], HideShortSounds = false }.Save(Path.Combine(data, "settings.json"));
         _services = new AppServices(data, new HttpClient(web));
         Application.Current!.Resources.MergedDictionaries.Add(_services.Skins.Library.Resources);
         Main = new MainViewModel(_services);

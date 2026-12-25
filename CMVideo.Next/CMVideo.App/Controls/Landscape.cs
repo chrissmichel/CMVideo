@@ -24,10 +24,10 @@ public sealed class Landscape : SongGraph
     public IBrush? Sun { get => GetValue(SunProperty); set => SetValue(SunProperty, value); }
 
     /// <summary>The middle of the sun: a little above the hills in front, so that it is always half set.</summary>
-    private Point SunPlace => new(Bounds.Width * Fraction, Bounds.Height * (1 - Hills.At(SunPath, Fraction)));
+    private Point SunPlace(double fraction) => new(Bounds.Width * fraction, Bounds.Height * (1 - Hills.At(SunPath, fraction)));
     private double[] SunPath => _path ??= Hills.Smooth(Now, 5).Select(h => 0.19 + 0.62 * h).ToArray();
 
-    protected override Point NumberPlace => SunPlace.WithY(SunPlace.Y - SunRadius - 8);
+    protected override Point NumberPlace(double fraction) => SunPlace(fraction) - new Point(0, SunRadius + 8);
 
     protected override void Reshape()
     {
@@ -49,9 +49,8 @@ public sealed class Landscape : SongGraph
         context.FillRectangle(Brushes.Transparent, bounds);
         using var inside = context.PushClip(bounds);
         context.DrawGeometry(Far, null, _far);
-        if (IsEnabled) context.DrawEllipse(Sun, null, SunPlace, SunRadius, SunRadius);
-        context.DrawGeometry(Quiet, null, _near);
-        using (context.PushClip(bounds.WithWidth(bounds.Width * Fraction)))
-            context.DrawGeometry(Played, null, _near);
+        if (IsEnabled) context.DrawEllipse(Sun, null, SunPlace(Fraction), SunRadius, SunRadius);
+        DrawAroundLoop(context, () => DrawSong(context, _near));
+        DrawMarks(context, share => SunPlace(share).Y - 28, bounds.Height);
     }
 }

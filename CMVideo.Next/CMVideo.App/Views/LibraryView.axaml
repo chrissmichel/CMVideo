@@ -1,24 +1,38 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:CMVideo.App.ViewModels" xmlns:c="using:CMVideo.App.Controls"
+             xmlns:vm="using:CMVideo.App.ViewModels" xmlns:c="using:CMVideo.App.Controls" xmlns:v="using:CMVideo.App.Views"
              x:Class="CMVideo.App.Views.LibraryView" x:DataType="vm:LibraryViewModel">
   <c:ZoomPanel Name="Zoom" Target="{Binding $parent[Window].((vm:MainViewModel)DataContext).Zoom, FallbackValue=1}">
     <Grid Name="Columns" ColumnDefinitions="216,*">
       <Border Background="{DynamicResource SidebarBackground}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,1,0" Padding="8,8,12,8">
         <Grid RowDefinitions="*,Auto">
-          <ListBox Classes="side" ItemsSource="{Binding Sidebar}" SelectedItem="{Binding SelectedSidebarItem}">
+          <ListBox Name="SideList" Classes="side" ItemsSource="{Binding Sidebar}" SelectedItem="{Binding SelectedSidebarItem}" KeyDown="Side_KeyDown">
             <ListBox.Styles>
-              <Style Selector="ListBoxItem" x:DataType="vm:SidebarItem"><Setter Property="IsEnabled" Value="{Binding IsSelectable}" /></Style>
+              <Style Selector="ListBox.side > ListBoxItem" x:DataType="vm:SidebarItem"><Setter Property="IsEnabled" Value="{Binding IsUsable}" /><Setter Property="Cursor" Value="{Binding IsHeading, Converter={x:Static v:LibraryView.RowCursor}}" /></Style>
             </ListBox.Styles>
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:SidebarItem">
                 <Panel>
-                  <TextBlock Text="{Binding Label}" FontWeight="Bold" Margin="12,26,12,6" IsVisible="{Binding IsHeading}" />
-                  <TextBlock Text="{Binding Label}" Margin="12,6" TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsHeading}" />
+                  <!-- A heading takes its clicks itself: only the button in it does something. -->
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,16,0,0" Background="Transparent" IsVisible="{Binding IsHeading}" PointerPressed="Heading_PointerPressed">
+                    <TextBlock Text="{Binding Label}" FontWeight="Bold" Margin="12,6" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Name="AddFolderButton" Classes="flat" Width="34" Height="34" Click="AddFolder_Click" ToolTip.Tip="Add a folder" AutomationProperties.Name="Add a folder" IsVisible="{Binding IsFolderHeading}">
+                      <Path Classes="line" Data="{StaticResource IconPlus}" Width="18" Height="18" />
+                    </Button>
+                  </Grid>
+                  <Grid ColumnDefinitions="Auto,*" Margin="{Binding Indent}" MinHeight="32" IsVisible="{Binding !IsHeading}">
+                    <Panel Width="22" IsVisible="{Binding IsFolder}">
+                      <Button Classes="bare fold" Classes.open="{Binding IsOpen}" IsVisible="{Binding HasFolders}" Focusable="False" AutomationProperties.Name="Show the folders inside"
+                              Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).ToggleFolderCommand}" CommandParameter="{Binding}">
+                        <Path Classes="line" Data="{StaticResource IconRight}" Width="16" Height="16" />
+                      </Button>
+                    </Panel>
+                    <TextBlock Grid.Column="1" Text="{Binding Label}" ToolTip.Tip="{Binding Path}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  </Grid>
                 </Panel>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-          <Button Name="SettingsButton" Grid.Row="1" Classes="bare side" Margin="0,8,0,0" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ToggleSettingsCommand}" ToolTip.Tip="Settings (Ctrl+,)">
+          <Button Name="SettingsButton" Grid.Row="1" Classes="bare side" Margin="0,8,0,0" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ToggleSettingsCommand}" c:KeyTip.Text="Settings" c:KeyTip.Action="Settings">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <Path Classes="line" Data="{StaticResource IconSliders}" Width="19" Height="19" />
               <TextBlock Text="Settings" VerticalAlignment="Center" />
@@ -27,11 +41,44 @@
         </Grid>
       </Border>
 
-      <Panel Grid.Column="1" Background="{DynamicResource ContentBackground}">
-        <ListBox Name="AlbumList" Classes="albums" ItemsSource="{Binding Albums}">
-          <ListBox.ItemTemplate>
+      <Grid Grid.Column="1" RowDefinitions="Auto,*" Background="{DynamicResource ContentBackground}">
+        <Grid Name="Header" ColumnDefinitions="*,Auto" Margin="8,8,24,10" IsVisible="{Binding !HasNoMusic}">
+          <ItemsControl ItemsSource="{Binding Crumbs}" VerticalAlignment="Center" ClipToBounds="True">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:Crumb">
+                <StackPanel Orientation="Horizontal">
+                  <Path Classes="line" Data="{StaticResource IconRight}" Width="16" Height="16" Margin="10,5,10,0" IsVisible="{Binding !IsFirst}" />
+                  <Button Classes="bare" Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).GoToCommand}" CommandParameter="{Binding}">
+                    <TextBlock Classes="crumb" Classes.last="{Binding IsLast}" Text="{Binding Label}" FontSize="28" MaxWidth="460" TextTrimming="CharacterEllipsis" />
+                  </Button>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" Margin="16,0,0,0" VerticalAlignment="Center">
+            <Button Name="SortButton" Classes="glossy" Height="36" Click="Sort_Click" ToolTip.Tip="The order of the albums">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{Binding SortText}" VerticalAlignment="Center" />
+                <Path Classes="line" Data="{StaticResource IconDown}" Width="16" Height="16" Margin="0,3,-4,0" />
+              </StackPanel>
+            </Button>
+            <ListBox Name="LayoutChoice" Classes="choice icons" ItemsSource="{Binding Layouts}" SelectedItem="{Binding Layout}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <Panel ToolTip.Tip="{Binding}">
+                    <Path Classes="line" Data="{StaticResource IconList}" IsVisible="{Binding Converter={x:Static ObjectConverters.Equal}, ConverterParameter=List}" />
+                    <Path Classes="line" Data="{StaticResource IconCovers}" IsVisible="{Binding Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Covers}" />
+                  </Panel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </StackPanel>
+        </Grid>
+        <ListBox Name="AlbumList" Grid.Row="1" Classes="albums" ItemsSource="{Binding Rows}">
+          <ListBox.DataTemplates>
             <DataTemplate x:DataType="vm:AlbumRow">
-              <c:AlbumPanel Margin="8,8,24,24">
+              <c:AlbumPanel Margin="8,0,24,32">
                 <Button Classes="bare cover" Click="Cover_Click" ToolTip.Tip="Open this album">
                   <Panel>
                     <Path Classes="glyph" Data="{StaticResource IconNote}" Stretch="Uniform" Width="44" Opacity="0.35" />
@@ -44,7 +91,7 @@
                     <TextBlock Grid.Column="1" Classes="muted time" Text="{Binding Length}" Margin="24,0,0,4" VerticalAlignment="Bottom" />
                   </Grid>
                   <TextBlock Grid.Row="1" Classes="muted" Text="{Binding Details}" Margin="32,0" TextTrimming="CharacterEllipsis" />
-                  <ListBox Grid.Row="2" Classes="songs" ItemsSource="{Binding Tracks}" SelectionChanged="Tracks_SelectionChanged" DoubleTapped="Tracks_DoubleTapped" KeyDown="Tracks_KeyDown"
+                  <ListBox Grid.Row="2" Classes="songs" ItemsSource="{Binding Tracks}" SelectionChanged="Tracks_SelectionChanged" DoubleTapped="Tracks_DoubleTapped"
                            ScrollViewer.VerticalScrollBarVisibility="Disabled" Margin="21,8,21,10">
                     <ListBox.ItemsPanel><ItemsPanelTemplate><c:TrackColumnsPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
                     <ListBox.ItemTemplate>
@@ -65,13 +112,47 @@
                 </Grid>
               </c:AlbumPanel>
             </DataTemplate>
-          </ListBox.ItemTemplate>
+
+            <!-- One line of the cover wall -->
+            <DataTemplate x:DataType="vm:CoverLine">
+              <ItemsControl ItemsSource="{Binding Albums}" Margin="8,0,24,24">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid x:DataType="vm:CoverLine" Rows="1" Columns="{Binding Columns}" ColumnSpacing="24" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:AlbumRow">
+                    <StackPanel Background="Transparent">
+                      <c:Square>
+                        <Button Classes="bare cover" Click="Cover_Click" ToolTip.Tip="Open this album" AutomationProperties.Name="{Binding Album.Title}">
+                          <Panel>
+                            <Path Classes="glyph" Data="{StaticResource IconNote}" Stretch="Uniform" Width="44" Opacity="0.35" />
+                            <Image Source="{Binding Cover}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                          </Panel>
+                        </Button>
+                      </c:Square>
+                      <Grid ColumnDefinitions="Auto,*" Margin="0,8,0,0">
+                        <c:BeatBars Margin="0,0,8,0" VerticalAlignment="Center" IsVisible="{Binding IsCurrent}" Spectrum="{Binding $parent[Window].((vm:MainViewModel)DataContext).NowPlaying.Spectrum}"
+                                    IsPlaying="{Binding $parent[Window].((vm:MainViewModel)DataContext).Player.IsPlaying}" />
+                        <TextBlock Grid.Column="1" Classes="title" Text="{Binding Album.Title}" FontSize="16" TextTrimming="CharacterEllipsis" />
+                      </Grid>
+                      <TextBlock Classes="muted" Text="{Binding ArtistAndYear}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </DataTemplate>
+
+            <DataTemplate x:DataType="vm:HiddenNote">
+              <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0,24,32">
+                <TextBlock Classes="muted" Text="{Binding Text}" />
+                <Button Name="ShortSoundsButton" Classes="bare" Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).ToggleShortSoundsCommand}"><TextBlock Text="{Binding Action}" FontWeight="Bold" /></Button>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.DataTemplates>
         </ListBox>
-        <StackPanel Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Grid.Row="1" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center">
           <TextBlock Classes="muted" Text="{Binding StatusText}" FontSize="20" IsHitTestVisible="False" />
           <Button Classes="glossy" Content="Add folder" Click="AddFolder_Click" HorizontalAlignment="Center" IsVisible="{Binding HasNoMusic}" />
         </StackPanel>
-      </Panel>
+      </Grid>
     </Grid>
   </c:ZoomPanel>
 </UserControl>

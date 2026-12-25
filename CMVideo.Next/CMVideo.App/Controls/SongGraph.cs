@@ -38,7 +38,7 @@ public class SongGraph : DragBar
     /// <summary>The heights on screen right now, perhaps halfway between two songs.</summary>
     protected double[] Now { get; } = Even();
 
-    protected override Point NumberPlace => base.NumberPlace.WithY(-14);
+    protected override Point NumberPlace(double fraction) => base.NumberPlace(fraction).WithY(-14);
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -62,9 +62,15 @@ public class SongGraph : DragBar
         if (bounds.Width < 2 || bounds.Height < 2) return;
         context.FillRectangle(Brushes.Transparent, bounds);
         if (_shape is null || _shapeSize != bounds.Size) (_shape, _shapeSize) = (Hills.Ridge(Now, bounds.Size), bounds.Size);
-        context.DrawGeometry(Quiet, null, _shape);
-        using (context.PushClip(bounds.WithWidth(bounds.Width * Fraction)))
-            context.DrawGeometry(Played, null, _shape);
+        DrawAroundLoop(context, () => DrawSong(context, _shape));
+        DrawMarks(context, _ => 0, bounds.Height);
+    }
+
+    protected void DrawSong(DrawingContext context, Geometry shape)
+    {
+        context.DrawGeometry(Quiet, null, shape);
+        using (context.PushClip(new Rect(0, 0, Bounds.Width * Fraction, Bounds.Height)))
+            context.DrawGeometry(Played, null, shape);
     }
 
     private static double[] Even() => Enumerable.Repeat(Flat, LoudnessReader.Count).ToArray();

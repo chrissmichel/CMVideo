@@ -10,7 +10,7 @@
       <ItemsControl Name="TimedLines" ItemsSource="{Binding Lines}" VerticalAlignment="Top">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:LyricRow">
-            <Button Classes="bare line" Classes.now="{Binding IsCurrent}" MinHeight="44" VerticalContentAlignment="Center" Click="Line_Click">
+            <Button Classes="bare line" Classes.now="{Binding IsCurrent}" MinHeight="44" VerticalContentAlignment="Center" Click="Line_Click" IsHitTestVisible="{Binding CanJump}">
               <TextBlock Text="{Binding Text}" FontSize="27" FontWeight="Bold" LineHeight="36" TextWrapping="Wrap" />
             </Button>
           </DataTemplate>

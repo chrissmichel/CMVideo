@@ -56,6 +56,12 @@
     "GraphPlayed": "#7F9CAF",
     "GraphInk": "#B9C5CD",
     "NumberFace": "#E6EBEE",
-    "NumberInk": "#1F262B"
+    "NumberInk": "#1F262B",
+
+    "MenuFace": "#414B53",
+    "MenuInk": "#D5DBE0",
+    "MenuOn": "#7F9CAF",
+    "MenuOnInk": "#1B2126",
+    "MenuLine": "#5C6A74"
   }
 }

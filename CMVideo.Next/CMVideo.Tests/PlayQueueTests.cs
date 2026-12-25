@@ -85,4 +85,56 @@ public class PlayQueueTests
         Assert.Equal(3, promised.Count);
         Assert.Equal(promised, Enumerable.Range(0, 3).Select(_ => queue.Next()!.Title).ToList());
     }
+
+    private static string Coming(PlayQueue queue) => string.Join(' ', queue.Upcoming(99).Select(t => t.Title.Replace("Song ", "")));
+    private static Track Extra(string name) => new() { Path = name, Title = name, Artist = "A", Album = "B" };
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Added_songs_play_before_the_rest_in_the_order_they_were_added(bool shuffle)
+    {
+        var queue = new PlayQueue(new Random(3)) { Shuffle = shuffle };
+        queue.Load(Songs(4));
+        string rest = Coming(queue);
+        queue.Append([Extra("x")]);
+        queue.Append([Extra("y")]);
+        queue.PlayNext([Extra("first")]);
+        Assert.Equal($"first x y {rest}", Coming(queue));
+        Assert.Equal("first", queue.Next()!.Title);
+        Assert.Equal($"x y {rest}", Coming(queue));
+    }
+
+    [Fact]
+    public void The_same_song_can_be_queued_twice()
+    {
+        var queue = new PlayQueue();
+        queue.Load(Songs(2));
+        queue.Append([queue.Current!, queue.Current!]);
+        Assert.Equal("0 0 1", Coming(queue));
+        queue.Next();
+        Assert.Equal("0 1", Coming(queue));
+    }
+
+    [Fact]
+    public void Songs_that_follow_can_be_moved_removed_and_skipped_to()
+    {
+        var queue = new PlayQueue();
+        queue.Load(Songs(5));
+        queue.Move(3, 0);
+        Assert.Equal("4 1 2 3", Coming(queue));
+        queue.Remove(1);
+        Assert.Equal("4 2 3", Coming(queue));
+        queue.SkipTo(1);
+        Assert.Equal("Song 2", queue.Current!.Title);
+        Assert.Equal("3", Coming(queue));
+    }
+
+    [Fact]
+    public void Adding_to_an_empty_queue_starts_it()
+    {
+        var queue = new PlayQueue();
+        queue.Append(Songs(2));
+        Assert.Equal(2, queue.Tracks.Count);
+    }
 }

@@ -16,7 +16,7 @@ public sealed class VolumeRamp : DragBar
     public IBrush? Played { get => GetValue(PlayedProperty); set => SetValue(PlayedProperty, value); }
 
     protected override double Inset => 8; // easier to reach both ends
-    protected override Point NumberPlace => base.NumberPlace.WithY(Bounds.Height / 2 - 34);
+    protected override Point NumberPlace(double fraction) => base.NumberPlace(fraction).WithY(Bounds.Height / 2 - 34);
 
     public override void Render(DrawingContext context)
     {

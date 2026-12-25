@@ -22,7 +22,7 @@ public sealed class SeekBar : DragBar
     public IBrush? Outline { get => GetValue(OutlineProperty); set => SetValue(OutlineProperty, value); }
 
     protected override double Inset => Radius;
-    protected override Point NumberPlace => base.NumberPlace.WithY(Bounds.Height / 2 - Radius - 6);
+    protected override Point NumberPlace(double fraction) => base.NumberPlace(fraction).WithY(Bounds.Height / 2 - Radius - 6);
 
     public override void Render(DrawingContext context)
     {
@@ -30,9 +30,13 @@ public sealed class SeekBar : DragBar
         context.FillRectangle(Brushes.Transparent, bounds); // makes the whole height clickable
         double middle = bounds.Height / 2, radius = Thickness / 2, fraction = Fraction;
         var track = new Rect(0, middle - radius, bounds.Width, Thickness);
-        context.DrawRectangle(Track, new Pen(Outline, 0.5), track, radius, radius);
         double handle = Radius + (bounds.Width - 2 * Radius) * fraction;
-        if (fraction > 0) context.DrawRectangle(Fill, null, track.WithWidth(handle), radius, radius);
+        DrawAroundLoop(context, () =>
+        {
+            context.DrawRectangle(Track, new Pen(Outline, 0.5), track, radius, radius);
+            if (fraction > 0) context.DrawRectangle(Fill, null, track.WithWidth(handle), radius, radius);
+        });
+        DrawMarks(context, _ => middle - 9, middle + 9);
         if (IsEnabled && (Thickness > 4 || IsPointerOver || IsDragging))
             context.DrawEllipse(Thumb, new Pen(Outline), new Point(handle, middle), Radius, Radius);
     }

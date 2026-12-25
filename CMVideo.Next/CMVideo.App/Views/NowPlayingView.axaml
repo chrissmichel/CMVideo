@@ -3,11 +3,7 @@
              x:Class="CMVideo.App.Views.NowPlayingView" x:DataType="vm:NowPlayingViewModel">
   <Grid ColumnDefinitions="*,Auto">
     <Panel Background="#101418" ClipToBounds="True">
-      <Panel IsVisible="{Binding ShowsArtwork}">
-        <Image Source="{Binding Backdrop}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" />
-        <Border Background="#8C000000" />
-      </Panel>
-      <fx:VisualizerView EffectProgram="{Binding SelectedEffect}" Spectrum="{Binding Spectrum}" Accent="{DynamicResource AccentColor}" IsVisible="{Binding !ShowsArtwork}" />
+      <fx:VisualizerView EffectProgram="{Binding SelectedEffect}" Spectrum="{Binding Spectrum}" Accent="{DynamicResource AccentColor}" />
 
       <c:ZoomPanel Target="{Binding $parent[Window].((vm:MainViewModel)DataContext).Zoom, FallbackValue=1}" HorizontalAlignment="Left">
       <Grid RowDefinitions="*,Auto" Width="430" Margin="28" IsVisible="{Binding Track, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -32,10 +28,8 @@
       </Grid>
       </c:ZoomPanel>
 
-      <Panel IsVisible="{Binding ShowsArtwork}">
-        <TextBlock Text="Play a song to see its artist here." Foreground="#C0FFFFFF" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"
+      <TextBlock Text="Play a song to see its artist here." Foreground="#C0FFFFFF" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"
                    IsVisible="{Binding Track, Converter={x:Static ObjectConverters.IsNull}}" />
-      </Panel>
       <ComboBox ItemsSource="{Binding Backgrounds}" SelectedItem="{Binding Background}" MinWidth="150" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="16" ToolTip.Tip="Background" />
     </Panel>
 

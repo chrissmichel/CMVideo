@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using CMVideo.App.ViewModels;
@@ -8,6 +9,9 @@ namespace CMVideo.App.Views;
 
 public sealed partial class LibraryView : UserControl
 {
+    /// <summary>Headings stand among the rows of the left column, but clicking them does nothing.</summary>
+    public static readonly IValueConverter RowCursor = new FuncValueConverter<bool, Cursor>(isHeading => new Cursor(isHeading ? StandardCursorType.Arrow : StandardCursorType.Hand));
+
     private ListBox? _lastSelected;
     private Point _pointer;
     private Anchor? _anchor;
@@ -24,6 +28,7 @@ public sealed partial class LibraryView : UserControl
             KeepAnchorInPlace();
         };
         Zoom.Settled += () => _anchor = null;
+        AlbumList.SizeChanged += (_, _) => FitCovers();
     }
 
     /// <summary>The album under the pointer when zooming began, and how far down it the pointer was.</summary>
@@ -52,12 +57,32 @@ public sealed partial class LibraryView : UserControl
     }
 
     /// <summary>The cover of this album, if it is on screen now.</summary>
-    public Control? FindCover(AlbumRow album) => AlbumList.ContainerFromItem(album)?.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Classes.Contains("cover"));
+    public Control? FindCover(AlbumRow album) => 
+        AlbumList.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.DataContext == album && b.Classes.Contains("cover") && b.IsEffectivelyVisible);
 
     private async void Cover_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (sender is Button { DataContext: AlbumRow album } cover && TopLevel.GetTopLevel(this) is MainWindow window) await window.OpenAlbumAsync(album, cover);
     }
+
+    /// <summary>As many covers beside each other as keeps them about the same size.</summary>
+    private void FitCovers()
+    {
+        const double wanted = 236;
+        if (DataContext is LibraryViewModel library && AlbumList.Bounds.Width > 0) library.CoverColumns = Math.Max(2, (int)Math.Round((AlbumList.Bounds.Width - 8) / wanted));
+    }
+
+    private void Heading_PointerPressed(object? sender, PointerPressedEventArgs e) => e.Handled = true;
+
+    /// <summary>Right and left open and close a folder, as in File Explorer.</summary>
+    private void Side_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Left or Key.Right) || DataContext is not LibraryViewModel { SelectedSidebarItem: { HasFolders: true } folder } library || folder.IsOpen == (e.Key == Key.Right)) return;
+        library.ToggleFolderCommand.Execute(folder);
+        e.Handled = true;
+    }
+
+    private void Sort_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => (TopLevel.GetTopLevel(this) as MainWindow)?.Menus.OpenSorting(SortButton);
 
     private async void AddFolder_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
@@ -74,13 +99,6 @@ public sealed partial class LibraryView : UserControl
     }
 
     private void Tracks_DoubleTapped(object? sender, TappedEventArgs e) => PlaySelected(sender);
-
-    private void Tracks_KeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Enter) return;
-        PlaySelected(sender);
-        e.Handled = true;
-    }
 
     private void PlaySelected(object? sender)
     {

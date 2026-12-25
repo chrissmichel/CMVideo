@@ -41,13 +41,23 @@ go in `Views/PlayerLayouts`.
 
 Instead of a fixed color, a skin can name one that follows the album being played: `@ground`,
 `@light`, `@quiet`, `@played` and `@ink` for the page, `@bar`, `@barInk` and `@barQuiet` for the
-player, `@number` and `@numberInk` for the number shown while dragging.
+player, `@number` and `@numberInk` for the number shown while dragging, `@menu` and `@menuLine` for
+right-click menus.
 
 ## Keyboard
 
-Space: play or pause. Ctrl+Left / Ctrl+Right: previous or next. Ctrl+wheel, Ctrl+Plus, Ctrl+Minus: zoom.
-Ctrl+0: reset zoom. Ctrl+F: search. Ctrl+M: mute. F11: full screen. Ctrl+comma: settings.
-Enter: play the selected song. Escape: back.
+Every shortcut can be changed in Settings, and the right-click menus show the current ones. They start as:
+Enter: play. Alt+N: play next. Alt+Q: add to queue. Alt+S: shuffle. Alt+A: open album. Alt+L: lyrics.
+Ctrl+C: copy title and artist. Alt+E: show in File Explorer. Space: play or pause. Ctrl+Left / Ctrl+Right:
+previous or next. Ctrl+Up / Ctrl+Down, or the wheel over the player: volume. Ctrl+F: search. F11: full screen.
+Ctrl+L: loop a part of the song. The first press sets where it starts, the second where it ends, the third turns it off.
+
+To add an action, add it to `Services/Shortcuts.cs` and do its work in `Views/Menus.cs` or `MainWindow`.
+
+## Looping a part
+
+The repeat-sign button in the player does the same as Ctrl+L, and a right click on the track sets a point
+where it was clicked. The two marks can be dragged. The loop ends when another song starts.
 
 ## Licenses
 

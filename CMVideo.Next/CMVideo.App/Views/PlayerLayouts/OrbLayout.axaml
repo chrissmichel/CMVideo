@@ -1,9 +1,9 @@
 <!-- Windows Media Player's arrangement: seek bar on top, a capsule of buttons in the middle. -->
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:CMVideo.App.ViewModels" xmlns:c="using:CMVideo.App.Controls"
+             xmlns:vm="using:CMVideo.App.ViewModels" xmlns:c="using:CMVideo.App.Controls" xmlns:pl="using:CMVideo.App.Views.PlayerLayouts"
              x:Class="CMVideo.App.Views.PlayerLayouts.OrbLayout" x:DataType="vm:PlayerViewModel">
   <Grid RowDefinitions="22,76">
-    <c:SeekBar Margin="16,0" Thickness="{DynamicResource SeekThickness}" Value="{Binding PositionSeconds}" Maximum="{Binding DurationSeconds}"
+    <c:SeekBar Margin="16,0" Thickness="{DynamicResource SeekThickness}" Loop="{Binding Loop}" Value="{Binding PositionSeconds}" Maximum="{Binding DurationSeconds}"
                Unit="Time" ChosenCommand="{Binding SeekToCommand}" IsEnabled="{Binding HasMedia}" />
     <Grid Grid.Row="1" ColumnDefinitions="*,Auto,*">
       <StackPanel Orientation="Horizontal" Spacing="14" Margin="18,0,14,10" VerticalAlignment="Center">
@@ -30,16 +30,17 @@
               <TextBlock Text="1" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource TextColor}" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsRepeatOne}" />
             </Panel>
           </Button>
+          <pl:LoopButton />
           <Button Classes="flat" Command="{Binding StopCommand}" IsEnabled="{Binding HasMedia}" ToolTip.Tip="Stop"><Path Classes="glyph" Data="{StaticResource IconStop}" /></Button>
-          <Button Classes="flat" Width="44" Command="{Binding PreviousCommand}" ToolTip.Tip="Previous (Ctrl+Left)"><Path Classes="glyph" Data="{StaticResource IconPrevious}" /></Button>
-          <Button Classes="orb" Command="{Binding PlayPauseCommand}" ToolTip.Tip="Play or pause (Space)">
+          <Button Classes="flat" Width="44" Command="{Binding PreviousCommand}" c:KeyTip.Text="Previous" c:KeyTip.Action="PreviousSong"><Path Classes="glyph" Data="{StaticResource IconPrevious}" /></Button>
+          <Button Classes="orb" Command="{Binding PlayPauseCommand}" c:KeyTip.Text="Play or pause" c:KeyTip.Action="PlayPause">
             <Panel>
               <Path Data="{StaticResource IconPlay}" Fill="{DynamicResource OrbGlyph}" Margin="4,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !IsPlaying}" />
               <Path Data="{StaticResource IconPause}" Fill="{DynamicResource OrbGlyph}" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsPlaying}" />
             </Panel>
           </Button>
-          <Button Classes="flat" Width="44" Command="{Binding NextCommand}" ToolTip.Tip="Next (Ctrl+Right)"><Path Classes="glyph" Data="{StaticResource IconNext}" /></Button>
-          <Button Classes="flat" Command="{Binding ToggleMuteCommand}" ToolTip.Tip="Mute"><Path Classes="glyph" Data="{StaticResource IconVolume}" /></Button>
+          <Button Classes="flat" Width="44" Command="{Binding NextCommand}" c:KeyTip.Text="Next" c:KeyTip.Action="NextSong"><Path Classes="glyph" Data="{StaticResource IconNext}" /></Button>
+          <Button Classes="flat volume" Command="{Binding ToggleMuteCommand}" c:KeyTip.Text="Mute" c:KeyTip.Action="Mute"><Path Classes="glyph" Data="{StaticResource IconVolume}" /></Button>
           <c:SeekBar Width="94" Height="20" Value="{Binding Volume}" Unit="Percent" DragCommand="{Binding SetVolumeCommand}" VerticalAlignment="Center" />
         </StackPanel>
       </Panel>

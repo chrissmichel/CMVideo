@@ -103,7 +103,7 @@ public class SettingsTests
         await w.Settle(2);
         w.Screenshot("library-empty");
 
-        await w.Main.AddFolderAsync(folder);
+        await w.Main.AddFoldersAsync([folder]);
         Assert.Equal(3, w.Main.Library.Albums.Count);
     });
 

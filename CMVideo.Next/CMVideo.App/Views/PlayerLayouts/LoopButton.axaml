@@ -1,0 +1,15 @@
+<!-- Loops a part of the song. Drawn as the repeat signs of sheet music; the second is pale until it is set. -->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CMVideo.App.ViewModels" xmlns:c="using:CMVideo.App.Controls"
+             x:Class="CMVideo.App.Views.PlayerLayouts.LoopButton" x:DataType="vm:PlayerViewModel">
+  <UserControl.Styles>
+    <Style Selector="Path.waiting"><Setter Property="Opacity" Value="0.35" /></Style>
+  </UserControl.Styles>
+  <Button Name="LoopPart" Classes="flat icon" Classes.on="{Binding Loop.IsSet}" Command="{Binding Loop.PressCommand}" IsEnabled="{Binding HasMedia}"
+          c:KeyTip.Text="{Binding Loop.Tip}" c:KeyTip.Action="LoopPart" AutomationProperties.Name="{Binding Loop.Tip}">
+    <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center">
+      <Path Classes="glyph" Data="{StaticResource IconLoopStart}" />
+      <Path Classes="glyph" Classes.waiting="{Binding Loop.IsWaiting}" Data="{StaticResource IconLoopEnd}" />
+    </StackPanel>
+  </Button>
+</UserControl>

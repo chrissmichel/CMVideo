@@ -1,5 +1,7 @@
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using CMVideo.App.Controls;
 using CMVideo.App.Playback;
 using CMVideo.App.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -7,7 +9,20 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace CMVideo.App.ViewModels;
 
-public sealed record Shortcut(string Keys, string Action);
+/// <summary>One action on the Shortcuts page.</summary>
+public sealed partial class ShortcutRow(KeyActionInfo info) : ObservableObject
+{
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Text))] private string _keys = "";
+
+    /// <summary>Waiting for the user to press the new keys.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Text))] private bool _isListening;
+
+    public KeyAction Action => info.Action;
+    public string Name => info.Name;
+    public string Text => IsListening ? "Press the keys" : Keys.Length > 0 ? Keys : "None";
+}
+
+public sealed record ShortcutGroup(string Name, IReadOnlyList<ShortcutRow> Rows);
 
 /// <summary>An album offered on the Appearance page, with the colors it gives the app.</summary>
 public sealed record AlbumTile(AlbumRow Album, IReadOnlyList<IBrush> Colors);
@@ -22,6 +37,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty] private string _section = "General";
     [ObservableProperty] private IReadOnlyList<string> _folders = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HidesFolders))] private IReadOnlyList<string> _hiddenFolders = [];
     [ObservableProperty] private IReadOnlyList<OutputDevice> _outputs = [OutputDevice.Default];
     [ObservableProperty] private OutputDevice? _output = OutputDevice.Default;
     [ObservableProperty] private IReadOnlyList<AlbumTile> _tiles = [];
@@ -30,27 +46,34 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         (_services, Main) = (services, main);
         ShowFolders();
+        ShowShortcuts();
         services.Appearance.PropertyChanged += (_, e) => { if (string.IsNullOrEmpty(e.PropertyName) && main.IsSettings) _ = ShowTilesAsync(); };
     }
 
     public MainViewModel Main { get; }
+    public bool HidesFolders => HiddenFolders.Count > 0;
 
     public IReadOnlyList<string> Sections { get; } = ["General", "Appearance", "Library", "Sound", "Shortcuts", "About"];
     public IReadOnlyList<string> StartPages { get; } = ["Music", "Now Playing", "Videos"];
 
-    public IReadOnlyList<Shortcut> Shortcuts { get; } =
+    public const string Paper = "Paper", Ink = "Ink";
+    public IReadOnlyList<string> MenuLooks { get; } = [Paper, Ink];
+
+    public string MenuLook
+    {
+        get => _services.Settings.InkMenus ? Ink : Paper;
+        set { if (value is not null) _services.Settings.InkMenus = value == Ink; }
+    }
+
+    public IReadOnlyList<ShortcutGroup> Shortcuts { get; } = Services.Shortcuts.All.GroupBy(a => a.Group).Select(g => new ShortcutGroup(g.Key, g.Select(a => new ShortcutRow(a)).ToList())).ToList();
+
+    /// <summary>These belong to the mouse or to Windows, so they always stay the same.</summary>
+    public IReadOnlyList<KeyValuePair<string, string>> FixedShortcuts { get; } =
     [
-        new("Space", "Play or pause"),
-        new("Ctrl + Right", "Next song"),
-        new("Ctrl + Left", "Previous song"),
-        new("Enter", "Play the selected song"),
-        new("Ctrl + wheel", "Zoom in or out"),
-        new("Ctrl + 0", "Reset zoom"),
-        new("Ctrl + F", "Search"),
-        new("Ctrl + M", "Mute"),
-        new("F11", "Full screen"),
-        new("Escape", "Go back"),
-        new("Ctrl + ,", "Open or close settings"),
+        new("Go back", "Escape"),
+        new("Open the right-click menu", "Menu key"),
+        new("Change the volume", "Wheel over the player"),
+        new("Zoom", "Ctrl+Wheel"),
     ];
 
     public string Version => $"Version {typeof(SettingsViewModel).Assembly.GetName().Version?.ToString(3)}";
@@ -87,11 +110,23 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => _services.Settings.PreviousRestartsSong = value;
     }
 
-    /// <summary>Headphones and speakers come and go, so look each time the page opens.</summary>
-    public async Task RefreshAsync()
+    public bool HideShortSounds
+    {
+        get => _services.Settings.HideShortSounds;
+        set { if (value != HideShortSounds) Main.Library.ToggleShortSoundsCommand.Execute(null); }
+    }
+
+    public Task RefreshAsync()
     {
         ShowFolders();
+        OnPropertyChanged(nameof(HideShortSounds)); // the library can change it too
         _ = ShowTilesAsync();
+        return FindOutputsAsync();
+    }
+
+    /// <summary>Headphones and speakers come and go, so look each time they are shown.</summary>
+    public async Task FindOutputsAsync()
+    {
         var found = await Task.Run(OutputDevice.FindAll);
         string? chosen = _services.Settings.OutputDevice;
         if (chosen is not null && found.All(d => d.Id != chosen)) found = [.. found, new OutputDevice(chosen, "Not connected (using the Windows default)")];
@@ -119,16 +154,77 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task RemoveFolder(string folder)
-    {
-        await Main.RemoveFolderAsync(folder);
-        ShowFolders();
-    }
+    private void RemoveFolder(string folder) => Main.RemoveFolder(folder);
+
+    [RelayCommand]
+    private void ShowFolder(string folder) => Main.ShowFolder(folder);
 
     [RelayCommand]
     private Task Rescan() => Main.RescanAsync();
 
-    public void ShowFolders() => Folders = _services.Folders;
+    public void ShowFolders() => (Folders, HiddenFolders) = (_services.Folders, _services.Settings.HiddenFolders.ToList());
+
+    private IEnumerable<ShortcutRow> AllShortcuts => Shortcuts.SelectMany(g => g.Rows);
+
+    private void ShowShortcuts()
+    {
+        foreach (var row in AllShortcuts) row.Keys = KeyText.Format(_services.Shortcuts[row.Action]);
+    }
+
+    [RelayCommand]
+    private void Listen(ShortcutRow row)
+    {
+        StopListening();
+        row.IsListening = true;
+    }
+
+    public void StopListening()
+    {
+        foreach (var row in AllShortcuts) row.IsListening = false;
+    }
+
+    [RelayCommand]
+    private void ResetShortcuts()
+    {
+        var before = _services.Shortcuts.Remember();
+        StopListening();
+        _services.Shortcuts.Reset();
+        ShowShortcuts();
+        Main.Note.Show("The original shortcuts are back", undo: () => { before(); ShowShortcuts(); });
+    }
+
+    /// <summary>Takes the next keys for the shortcut that is being changed. False when none is.</summary>
+    public bool Press(Key key, KeyModifiers modifiers)
+    {
+        if (AllShortcuts.FirstOrDefault(r => r.IsListening) is not { } row) return false;
+        bool isHalfway = key is Key.None or Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin
+            or Key.System or Key.ImeProcessed or Key.DeadCharProcessed or Key.CapsLock or Key.NumLock;
+        if (isHalfway) return true;
+        if (key == Key.Escape)
+        {
+            StopListening();
+            return true;
+        }
+        var keys = new KeyGesture(key, modifiers);
+        bool movesAround = modifiers is KeyModifiers.None or KeyModifiers.Shift && key is Key.Tab or Key.Up or Key.Down or Key.Left or Key.Right or Key.Home or Key.End or Key.PageUp or Key.PageDown;
+        bool isWindowsOwn = modifiers.HasFlag(KeyModifiers.Meta) || (modifiers.HasFlag(KeyModifiers.Alt) && key is Key.F4 or Key.Tab or Key.Space);
+        if (movesAround || isWindowsOwn)
+        {
+            Main.Note.Show(movesAround ? $"{KeyText.Format(keys)} moves through lists. Try other keys" : "Windows uses those keys. Try others");
+            return true;
+        }
+
+        var before = _services.Shortcuts.Remember();
+        bool clears = key == Key.Back && modifiers == KeyModifiers.None;
+        var loser = _services.Shortcuts.Set(row.Action, clears ? null : keys);
+        StopListening();
+        ShowShortcuts();
+        if (AllShortcuts.FirstOrDefault(r => r.Action == loser) is { } other)
+            Main.Note.Show($"{row.Keys} was used by \"{other.Name}\", which has no shortcut now", undo: () => { before(); ShowShortcuts(); });
+        return true;
+    }
+
+    partial void OnSectionChanged(string value) => StopListening();
 
     partial void OnOutputChanged(OutputDevice? value)
     {

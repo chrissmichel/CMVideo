@@ -16,9 +16,11 @@ public sealed partial class MainViewModel : ObservableObject
     private Page _pageBeforeSettings, _pageBeforeAlbum;
     private AlbumColor? _viewedColor;
     private bool _scanAgain;
+    private Task _scan = Task.CompletedTask;
+    private LibrarySnapshot _snapshot = LibrarySnapshot.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsMusic), nameof(IsNowPlaying), nameof(IsVideos), nameof(IsSettings), nameof(IsAlbum), nameof(ShowsLandscape), nameof(ShowsOtherNowPlaying))]
+    [NotifyPropertyChangedFor(nameof(IsMusic), nameof(IsNowPlaying), nameof(IsVideos), nameof(IsSettings), nameof(IsAlbum), nameof(ShowsSong), nameof(ShowsVisualization))]
     private Page _page;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(LibrarySummary))] private bool _isScanning;
     [ObservableProperty] private IReadOnlyList<VideoFile> _videos = [];
@@ -32,6 +34,7 @@ public sealed partial class MainViewModel : ObservableObject
         NowPlaying = new NowPlayingViewModel(services, Player);
         AlbumPage = new AlbumPageViewModel(services, Player);
         Settings = new SettingsViewModel(services, this);
+        Library.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Library.Albums)) OnPropertyChanged(nameof(LibrarySummary)); };
         _page = services.Settings.StartPage switch { "Now Playing" => Page.NowPlaying, "Videos" => Page.Videos, _ => Page.Music };
         _zoom = Math.Clamp(services.Settings.Zoom, MinZoom, MaxZoom);
 
@@ -51,9 +54,9 @@ public sealed partial class MainViewModel : ObservableObject
         };
         NowPlaying.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName != nameof(NowPlaying.ShowsLandscape)) return;
-            OnPropertyChanged(nameof(ShowsLandscape));
-            OnPropertyChanged(nameof(ShowsOtherNowPlaying));
+            if (e.PropertyName != nameof(NowPlaying.Background)) return;
+            OnPropertyChanged(nameof(ShowsSong));
+            OnPropertyChanged(nameof(ShowsVisualization));
             UpdateForPage();
         };
         UpdateForPage();
@@ -64,6 +67,8 @@ public sealed partial class MainViewModel : ObservableObject
     public NowPlayingViewModel NowPlaying { get; }
     public AlbumPageViewModel AlbumPage { get; }
     public SettingsViewModel Settings { get; }
+    public NoteViewModel Note { get; } = new();
+    public Shortcuts Shortcuts => _services.Shortcuts;
     public Appearance Appearance => _services.Appearance;
     public Playback.VideoPlayer VideoPlayer => _services.Video;
     public SkinManager Skins => _services.Skins;
@@ -89,8 +94,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool IsSettings => Page == Page.Settings;
     public bool IsAlbum => Page == Page.Album;
-    public bool ShowsLandscape => IsNowPlaying && NowPlaying.ShowsLandscape;
-    public bool ShowsOtherNowPlaying => IsNowPlaying && !NowPlaying.ShowsLandscape;
+    public bool ShowsSong => IsNowPlaying && !ShowsVisualization;
+    public bool ShowsVisualization => IsNowPlaying && NowPlaying.SelectedEffect is not null;
 
     /// <summary>The search box is on every page. Typing in it leads to the library.</summary>
     public string SearchText
@@ -143,14 +148,18 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnPageChanged(Page oldValue, Page newValue)
     {
-        if (oldValue == Page.Settings) _services.SaveSettings();
+        if (oldValue == Page.Settings)
+        {
+            Settings.StopListening();
+            _services.SaveSettings();
+        }
         UpdateForPage();
     }
 
     private void UpdateForPage()
     {
         Appearance.ShowPage(Page is Page.Music or Page.Videos or Page.Settings, IsAlbum ? _viewedColor : null);
-        Player.IsSlim = ShowsLandscape; // the landscape is the seek bar there, so the player needs none
+        Player.IsSlim = IsNowPlaying && NowPlaying.ShowsLandscape; // the landscape is the seek bar there, so the player needs none
     }
 
     private async Task UseColorsOfAsync(Track track)
@@ -165,13 +174,15 @@ public sealed partial class MainViewModel : ObservableObject
         await RescanAsync();
     }
 
-    public async Task RescanAsync()
+    public Task RescanAsync()
     {
-        if (IsScanning)
-        {
-            _scanAgain = true; // the folders may have changed since that scan began
-            return;
-        }
+        if (!IsScanning) return _scan = ScanAsync();
+        _scanAgain = true; // the folders may have changed since that scan began
+        return _scan;
+    }
+
+    private async Task ScanAsync()
+    {
         IsScanning = true;
         try
         {
@@ -189,18 +200,97 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    public Task AddFolderAsync(string folder) =>
-        UseFoldersAsync(_services.Folders.Append(folder).Distinct(StringComparer.OrdinalIgnoreCase));
+    /// <summary>Adds folders to the library, or brings them back when they were hidden.</summary>
+    public async Task AddFoldersAsync(IReadOnlyList<string> folders)
+    {
+        static bool IsIn(string folder, string other) => folder.Equals(other, StringComparison.OrdinalIgnoreCase) || LibraryFilter.IsUnder(folder, other);
+        folders = folders.Select(Path.TrimEndingDirectorySeparator).ToList();
+        var fresh = folders.Where(f => !_services.Folders.Any(known => IsIn(f, known))).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        UseFolders(_services.Folders.Concat(fresh), _services.Settings.HiddenFolders.Where(h => !folders.Any(f => IsIn(f, h))));
+
+        string what = folders.Count == 1 ? LibraryViewModel.FolderName(folders[0]) : $"{folders.Count} folders";
+        if (fresh.Count > 0)
+        {
+            Note.Show($"Looking through {what}", lasts: true);
+            await RescanAsync();
+        }
+        Library.SelectFolder(folders[0]);
+        int songs = Library.AllAlbums.SelectMany(a => a.Album.Tracks).Count(t => folders.Any(f => LibraryFilter.IsUnder(t.Path, f)));
+        int videos = Videos.Count(v => folders.Any(f => LibraryFilter.IsUnder(v.Path, f)));
+        string found = string.Join(" and ", new[] { Count(songs, "song"), Count(videos, "video") }.Where((_, i) => (i == 0 ? songs : videos) > 0));
+        Note.Show(fresh.Count == 0 ? $"{what} is in your library" : found.Length > 0 ? $"Added {what}: {found}" : $"Added {what}. No music or videos in it yet");
+    }
 
     /// <summary>Takes a folder's music and videos out of the library. The files stay where they are.</summary>
-    public Task RemoveFolderAsync(string folder) => UseFoldersAsync(_services.Folders.Where(f => f != folder));
+    public void RemoveFolder(string folder) =>
+        WithUndo($"Removed {LibraryViewModel.FolderName(folder)} from the library", () => UseFolders(_services.Folders.Where(f => f != folder), _services.Settings.HiddenFolders));
 
-    private async Task UseFoldersAsync(IEnumerable<string> folders)
+    /// <summary>Keeps a folder inside one of the library's folders out of sight.</summary>
+    public void HideFolder(string folder) =>
+        WithUndo($"{LibraryViewModel.FolderName(folder)} is hidden", () => UseFolders(_services.Settings.Folders, _services.Settings.HiddenFolders.Append(folder)));
+
+    /// <summary>Only folders inside the library's own can be hidden. Those themselves can be removed.</summary>
+    public bool CanHide(string folder) => _services.Folders.Any(f => LibraryFilter.IsUnder(folder, f));
+
+    /// <summary>Shows a hidden folder again.</summary>
+    public void ShowFolder(string folder) => UseFolders(_services.Settings.Folders, _services.Settings.HiddenFolders.Where(f => f != folder));
+
+    /// <summary>
+    /// What was scanned stays in the database until the next scan, so this takes no time and
+    /// neither does undoing it.
+    /// </summary>
+    private void UseFolders(IEnumerable<string>? folders, IEnumerable<string> hidden)
     {
-        _services.Settings.Folders = folders.ToList();
+        (_services.Settings.Folders, _services.Settings.HiddenFolders) = (folders?.ToList(), hidden.Distinct(StringComparer.OrdinalIgnoreCase).ToList());
         _services.SaveSettings();
-        await RescanAsync();
+        ShowLibrary();
+        Settings.ShowFolders();
     }
+
+    private void WithUndo(string note, Action change)
+    {
+        var (folders, hidden) = (_services.Settings.Folders, _services.Settings.HiddenFolders);
+        change();
+        Note.Show(note, undo: () => UseFolders(folders, hidden));
+    }
+
+    public void PlayNext(IReadOnlyList<Track> tracks) => Queue(tracks, Player.PlayNext, "Plays next");
+    public void AddToQueue(IReadOnlyList<Track> tracks) => Queue(tracks, Player.AddToQueue, "Added to queue");
+
+    private void Queue(IReadOnlyList<Track> tracks, Action<IReadOnlyList<Track>> add, string note)
+    {
+        if (tracks.Count == 0) return;
+        bool starts = Player.CurrentTrack is null;
+        add(tracks);
+        if (!starts) Note.Show($"{note}: {(tracks.Count == 1 ? tracks[0].Title : Count(tracks.Count, "song"))}");
+    }
+
+    private static string Count(int count, string what) => count == 1 ? $"1 {what}" : $"{count:N0} {what}s";
+
+    /// <summary>Folders dropped on the window join the library. Files play right away and are not added to it.</summary>
+    public async Task OpenAsync(IReadOnlyList<string> paths)
+    {
+        var folders = paths.Where(Directory.Exists).ToList();
+        var songs = paths.Where(p => LibraryScanner.IsAudio(p) && File.Exists(p)).ToList();
+        if (songs.Count > 0)
+        {
+            var known = songs.Select(Library.FindTrack).ToList();
+            var tracks = await Task.Run(() => songs.Select((path, i) => known[i] ?? LibraryScanner.ReadTrack(new FileInfo(path))).ToList());
+            Player.PlayTracks(tracks, 0);
+        }
+        else if (paths.FirstOrDefault(p => LibraryScanner.IsVideo(p) && File.Exists(p)) is { } video)
+        {
+            Page = Page.Videos;
+            PlayVideo(new VideoFile(video, Path.GetFileNameWithoutExtension(video), new FileInfo(video).Length));
+        }
+        else if (folders.Count == 0)
+        {
+            Note.Show("CMVideo can't play that kind of file");
+        }
+        if (folders.Count > 0) await AddFoldersAsync(folders);
+    }
+
+    public void ShowInExplorer(string path) => _services.ShowInExplorer(path);
 
     public void PlayVideo(VideoFile video) => Player.PlayVideo(video);
 
@@ -208,15 +298,15 @@ public sealed partial class MainViewModel : ObservableObject
 
     private async Task ShowSavedLibraryAsync()
     {
-        var (snapshot, albums) = await Task.Run(() =>
-        {
-            var loaded = _services.Database.LoadLibrary();
-            return (loaded, loaded.GetAlbums());
-        });
-        Library.Show(albums);
-        Library.MarkCurrent(Player.CurrentTrack);
-        if (_services.Settings.LastColor is null) _ = StartWithSomeColorAsync(albums);
-        Videos = snapshot.Videos;
+        _snapshot = await Task.Run(_services.Database.LoadLibrary);
+        ShowLibrary();
+        if (_services.Settings.LastColor is null) _ = StartWithSomeColorAsync(Library.AllAlbums.Select(a => a.Album).ToList());
+    }
+
+    private void ShowLibrary()
+    {
+        Library.Show(_snapshot.Tracks);
+        Videos = LibraryFilter.InFolders(_snapshot.Videos, v => v.Path, _services.Folders, _services.Settings.HiddenFolders).ToList();
         OnPropertyChanged(nameof(LibrarySummary));
     }
 

@@ -12,6 +12,9 @@ public sealed class LibraryScanner(AppDatabase database)
     private static readonly HashSet<string> VideoExtensions = new(StringComparer.OrdinalIgnoreCase)
         { ".mp4", ".mkv", ".avi", ".mov", ".webm", ".wmv", ".m4v" };
 
+    public static bool IsAudio(string path) => AudioExtensions.Contains(Path.GetExtension(path));
+    public static bool IsVideo(string path) => VideoExtensions.Contains(Path.GetExtension(path));
+
     /// <summary>Returns true when anything changed.</summary>
     public bool Scan(IEnumerable<string> folders, CancellationToken cancel = default)
     {
@@ -19,8 +22,9 @@ public sealed class LibraryScanner(AppDatabase database)
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var tracks = new List<(Track, long)>();
         var videos = new List<(VideoFile, long)>();
+        var dates = new List<(string, DateTime)>();
         var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
-        var roots = folders.Select(f => Path.TrimEndingDirectorySeparator(Path.GetFullPath(f)) + Path.DirectorySeparatorChar).ToList();
+        var roots = folders.Select(LibraryFilter.Prefix).ToList();
         var scannedRoots = roots.Where(Directory.Exists).ToList();
 
         foreach (string folder in scannedRoots)
@@ -33,8 +37,11 @@ public sealed class LibraryScanner(AppDatabase database)
                     continue;
 
                 var stamp = new FileStamp(file.Length, file.LastWriteTimeUtc.Ticks);
-                if (known.TryGetValue(file.FullName, out var old) && old == stamp)
+                if (known.TryGetValue(file.FullName, out var old) && old.Stamp == stamp)
+                {
+                    if (!old.HasAdded) dates.Add((file.FullName, file.CreationTimeUtc));
                     continue;
+                }
 
                 if (isAudio)
                     tracks.Add((ReadTrack(file), stamp.ModifiedTicks));
@@ -50,14 +57,15 @@ public sealed class LibraryScanner(AppDatabase database)
             .Where(p => !seen.Contains(p) && (IsUnder(p, scannedRoots) || !IsUnder(p, roots)))
             .ToList();
 
-        if (tracks.Count + videos.Count + removed.Count == 0)
+        if (tracks.Count + videos.Count + removed.Count + dates.Count == 0)
             return false;
 
-        database.ApplyScan(tracks, videos, removed);
+        database.ApplyScan(tracks, videos, removed, dates);
         return true;
     }
 
-    private static Track ReadTrack(FileInfo file)
+    /// <summary>Reads one song, which doesn't have to be in the library.</summary>
+    public static Track ReadTrack(FileInfo file)
     {
         string fallbackTitle = Path.GetFileNameWithoutExtension(file.Name);
         string fallbackAlbum = file.Directory?.Name ?? "Unknown album";
@@ -69,14 +77,15 @@ public sealed class LibraryScanner(AppDatabase database)
             {
                 Path = file.FullName,
                 Title = Clean(tag.Title) ?? fallbackTitle,
-                Artist = Clean(tag.FirstAlbumArtist) ?? Clean(tag.FirstPerformer) ?? "Unknown artist",
+                Artist = Clean(tag.FirstAlbumArtist) ?? Clean(tag.FirstPerformer) ?? Track.UnknownArtist,
                 Album = Clean(tag.Album) ?? fallbackAlbum,
                 Genre = Clean(tag.FirstGenre) ?? "",
                 Year = (int)tag.Year,
                 Disc = (int)tag.Disc,
                 Number = (int)tag.Track,
                 Duration = tagged.Properties?.Duration ?? TimeSpan.Zero,
-                SizeBytes = file.Length
+                SizeBytes = file.Length,
+                Added = file.CreationTimeUtc
             };
         }
         catch (Exception e) when (e is TagLib.CorruptFileException or TagLib.UnsupportedFormatException or IOException or UnauthorizedAccessException)
@@ -84,8 +93,8 @@ public sealed class LibraryScanner(AppDatabase database)
             // Unreadable tags still leave a playable file, so list it under its file name.
             return new Track
             {
-                Path = file.FullName, Title = fallbackTitle, Artist = "Unknown artist", Album = fallbackAlbum,
-                SizeBytes = file.Length
+                Path = file.FullName, Title = fallbackTitle, Artist = Track.UnknownArtist, Album = fallbackAlbum,
+                SizeBytes = file.Length, Added = file.CreationTimeUtc
             };
         }
     }

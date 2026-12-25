@@ -15,6 +15,7 @@ public sealed class AudioPlayer : ITransport, IDisposable
     private volatile bool _wantsToPlay;
     private double _volume = 0.7;
     private string? _deviceId;
+    private volatile LoopRange? _loop;
 
     public SpectrumAnalyzer Spectrum { get; } = new();
 
@@ -34,6 +35,17 @@ public sealed class AudioPlayer : ITransport, IDisposable
             _volume = Math.Clamp(value, 0, 1);
             if (_session is { } session) session.Source.Gain = GainFor(_volume);
         }
+    }
+
+    /// <summary>Set in turn with Play and Seek, so that a loop never reaches the wrong song.</summary>
+    public LoopRange? Loop
+    {
+        get => _loop;
+        set => Post(() =>
+        {
+            _loop = value;
+            if (_session is { } session) session.Source.Loop = value;
+        });
     }
 
     public void Play(string path)
@@ -61,7 +73,7 @@ public sealed class AudioPlayer : ITransport, IDisposable
         CloseSession();
         try
         {
-            var source = new TappedSource(path, Spectrum) { Gain = GainFor(_volume) };
+            var source = new SongSource(path, Spectrum) { Gain = GainFor(_volume), Loop = _loop };
             if (position > TimeSpan.Zero) source.Seek(position);
             var builder = new WasapiPlayerBuilder().WithSharedMode().WithEventSync().WithLatency(100);
             if (OutputDevice.Open(_deviceId) is { } device) builder = builder.WithDevice(device);
@@ -140,49 +152,5 @@ public sealed class AudioPlayer : ITransport, IDisposable
     // Hearing is roughly logarithmic; squaring makes the slider feel even.
     private static float GainFor(double volume) => (float)(volume * volume);
 
-    private sealed record Session(TappedSource Source, WasapiPlayer Output);
-
-    /// <summary>Reads the file, shows the samples to the analyzer, then applies the volume.</summary>
-    private sealed class TappedSource : ISampleProvider, IDisposable
-    {
-        private readonly object _lock = new(); // the sound card reads while the user seeks
-        private readonly AudioFileReader _reader;
-        private readonly SpectrumAnalyzer _spectrum;
-
-        public TappedSource(string path, SpectrumAnalyzer spectrum)
-        {
-            _reader = new AudioFileReader(path);
-            _spectrum = spectrum;
-            Path = path;
-            Duration = _reader.TotalTime;
-        }
-
-        public string Path { get; }
-        public float Gain { get; set; } = 1;
-        public TimeSpan Duration { get; }
-        public WaveFormat WaveFormat => _reader.WaveFormat;
-        public TimeSpan Position { get { lock (_lock) return _reader.CurrentTime; } }
-
-        public void Seek(TimeSpan position)
-        {
-            lock (_lock)
-                _reader.CurrentTime = TimeSpan.FromTicks(Math.Clamp(position.Ticks, 0, Duration.Ticks));
-        }
-
-        public int Read(Span<float> buffer)
-        {
-            int read;
-            lock (_lock) read = _reader.Read(buffer);
-            var samples = buffer[..read];
-            _spectrum.Write(samples, WaveFormat.Channels, WaveFormat.SampleRate);
-            float gain = Gain;
-            foreach (ref float s in samples) s *= gain;
-            return read;
-        }
-
-        public void Dispose()
-        {
-            lock (_lock) _reader.Dispose();
-        }
-    }
+    private sealed record Session(SongSource Source, WasapiPlayer Output);
 }

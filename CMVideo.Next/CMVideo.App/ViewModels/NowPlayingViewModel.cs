@@ -9,7 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CMVideo.App.ViewModels;
 
-/// <summary>The Now Playing page: artist biography, artwork or a visualization, and the queue.</summary>
+/// <summary>The Now Playing page: the cover, the artist or the lyrics, and the queue.</summary>
 public sealed partial class NowPlayingViewModel : ObservableObject
 {
     public const string Landscape = "Landscape", Artwork = "Artwork";
@@ -22,7 +22,7 @@ public sealed partial class NowPlayingViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Byline))] private Track? _track;
     [ObservableProperty] private Bitmap? _cover;
     [ObservableProperty] private Bitmap? _artistImage;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasLongBiography))] private string? _biography;
+    [ObservableProperty] private string? _biography;
     [ObservableProperty] private string? _biographyStatus;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Credit))] private string? _sourceName;
     [ObservableProperty] private string? _sourceUrl;
@@ -42,28 +42,32 @@ public sealed partial class NowPlayingViewModel : ObservableObject
     public SpectrumAnalyzer Spectrum => _services.Audio.Spectrum;
     public Effect? SelectedEffect => Effect.All.FirstOrDefault(e => e.Name == Background);
     public bool ShowsArtwork => Background == Artwork;
-
-    /// <summary>The page with the song as a landscape. The other backgrounds share a second page.</summary>
     public bool ShowsLandscape => Background == Landscape;
+
+    /// <summary>The two looks of the song's own page. Any other background is a visualization, on a page of its own.</summary>
+    public IReadOnlyList<string> SongLooks { get; } = [Artwork, Landscape];
+
+    /// <summary>Null while a visualization is shown.</summary>
+    public string? SongLook
+    {
+        get => SongLooks.Contains(Background) ? Background : null;
+        set { if (value is not null) Background = value; }
+    }
 
     public LyricsViewModel Lyrics { get; }
     public PlayerViewModel Player => _player;
 
     /// <summary>The songs that follow, for the short list on the landscape page.</summary>
-    public IReadOnlyList<TrackRow> Next => _player.Queue.Upcoming(6).Select(t => new TrackRow(t)).ToList();
+    public IReadOnlyList<TrackRow> Next { get; private set; } = [];
 
     public string Byline => Track is not { } t ? "" : string.Join(", ", new[] { t.Artist, t.Album, t.Year > 0 ? t.Year.ToString() : "" }.Where(x => x.Length > 0));
     public string? Credit => SourceName is null ? null : $"From {SourceName}.";
-    public bool HasLongBiography => Biography is { Length: > 420 };
-
-    /// <summary>The large picture behind the page: the album cover, as in MusicBee.</summary>
-    public Bitmap? Backdrop => Cover ?? ArtistImage;
 
     /// <summary>The small picture under the biography.</summary>
     public Bitmap? Portrait => ArtistImage ?? Cover;
 
     public void PlayQueueItem(TrackRow row) => _player.PlayQueueItem(Queue.ToList().IndexOf(row));
-    public void PlayNext(TrackRow row) => _player.PlayQueueItem(_player.Queue.Tracks.ToList().IndexOf(row.Track));
+    public void PlayUpcoming(TrackRow row) => _player.SkipTo(Next.ToList().IndexOf(row));
 
     public async Task ShowAsync(Track? track)
     {
@@ -103,7 +107,7 @@ public sealed partial class NowPlayingViewModel : ObservableObject
         if (artist == _shownArtist) return;
         _shownArtist = null; // until this lookup finishes
         (Biography, SourceName, SourceUrl, ArtistImage) = (null, null, null, null);
-        if (artist == "Unknown artist")
+        if (artist == Core.Library.Track.UnknownArtist)
         {
             BiographyStatus = "This song has no artist name.";
             return;
@@ -147,6 +151,7 @@ public sealed partial class NowPlayingViewModel : ObservableObject
 
     private void UpdateQueue()
     {
+        Next = _player.Queue.Upcoming(6).Select(t => new TrackRow(t)).ToList();
         OnPropertyChanged(nameof(Next));
         var tracks = _player.Queue.Tracks;
         if (Queue.Count != tracks.Count || !Queue.Select(r => r.Track).SequenceEqual(tracks))
@@ -155,14 +160,13 @@ public sealed partial class NowPlayingViewModel : ObservableObject
             Queue[i].IsCurrent = Track is not null && i == _player.Queue.CurrentIndex;
     }
 
-    partial void OnCoverChanged(Bitmap? value) { OnPropertyChanged(nameof(Backdrop)); OnPropertyChanged(nameof(Portrait)); }
-    partial void OnArtistImageChanged(Bitmap? value) { OnPropertyChanged(nameof(Backdrop)); OnPropertyChanged(nameof(Portrait)); }
+    partial void OnCoverChanged(Bitmap? value) => OnPropertyChanged(nameof(Portrait));
+    partial void OnArtistImageChanged(Bitmap? value) => OnPropertyChanged(nameof(Portrait));
 
     partial void OnBackgroundChanged(string value)
     {
         _services.Settings.Background = value;
         OnPropertyChanged(nameof(SelectedEffect));
-        OnPropertyChanged(nameof(ShowsArtwork));
-        OnPropertyChanged(nameof(ShowsLandscape));
+        OnPropertyChanged(nameof(SongLook));
     }
 }

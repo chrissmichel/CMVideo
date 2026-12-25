@@ -71,7 +71,8 @@ public class SkinTests
     {
         w.UseSkins("Midnight", "Slate Strip");
         w.Window.MouseMove(new Point(900, 670));
-        await w.Settle(5);
+        await w.Until(() => w.Main.Library.Albums.All(a => a.Shape is not null), "the graphs are drawn"); // they appear by themselves
+        await w.Settle(20);
         byte[] before = File.ReadAllBytes(w.Screenshot("hover-before"));
         foreach (string text in new[] { "Second Song", "First Light", "Rock", "Now Playing" })
         {

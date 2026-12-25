@@ -25,8 +25,8 @@
       <!-- Pages stay loaded and are only hidden, so switching tabs is instant. -->
       <Panel Name="Pages" Grid.Row="1">
         <v:LibraryView Name="LibraryPage" DataContext="{Binding Library}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsMusic}" />
-        <v:LandscapeView Name="LandscapePage" DataContext="{Binding NowPlaying}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowsLandscape}" />
-        <v:NowPlayingView DataContext="{Binding NowPlaying}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowsOtherNowPlaying}" />
+        <v:SongView Name="SongPage" DataContext="{Binding NowPlaying}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowsSong}" />
+        <v:NowPlayingView DataContext="{Binding NowPlaying}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowsVisualization}" />
         <v:VideosView IsVisible="{Binding IsVideos}" />
         <v:SettingsView DataContext="{Binding Settings}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsSettings}" />
       </Panel>
@@ -35,6 +35,14 @@
     </Grid>
 
     <v:AlbumView Name="AlbumPage" DataContext="{Binding AlbumPage}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsAlbum}" />
+
+    <!-- What just happened, for a moment -->
+    <Border Name="NoteBlock" Background="{DynamicResource NumberFace}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24,0,24,96" Padding="18,0" MinHeight="44" MaxWidth="640" IsVisible="False">
+      <StackPanel Orientation="Horizontal" Spacing="18">
+        <TextBlock Text="{Binding Note.Text}" Foreground="{DynamicResource NumberInk}" MaxWidth="500" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <Button Name="UndoButton" Classes="bare" Command="{Binding Note.UndoCommand}" VerticalContentAlignment="Center" IsVisible="{Binding Note.CanUndo}"><TextBlock Text="Undo" FontWeight="Bold" Foreground="{DynamicResource NumberInk}" Margin="6,12" /></Button>
+      </StackPanel>
+    </Border>
 
     <StackPanel Name="WindowButtons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
       <Button Classes="flat caption" Click="Minimize_Click" ToolTip.Tip="Minimize"><Path Classes="glyph" Data="{StaticResource IconMinimize}" /></Button>

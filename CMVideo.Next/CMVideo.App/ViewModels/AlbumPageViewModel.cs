@@ -1,5 +1,6 @@
 using Avalonia.Media.Imaging;
 using CMVideo.App.Controls;
+using CMVideo.App.Playback;
 using CMVideo.App.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -20,7 +21,7 @@ public sealed partial class AlbumPageViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Title), nameof(Duration), nameof(DurationText))] private TrackRow? _song;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(PositionText))] private double _position;
     [ObservableProperty] private bool _isPlaying;
-    [ObservableProperty] private bool _isActive;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Loop))] private bool _isActive;
 
     public AlbumPageViewModel(AppServices services, PlayerViewModel player)
     {
@@ -34,6 +35,7 @@ public sealed partial class AlbumPageViewModel : ObservableObject
 
     public bool HasAlbum => Album is not null;
     public string Title => Song?.Track.Title ?? "";
+    public SongLoop? Loop => IsActive ? _player.Loop : null;
     public double Duration => Song?.Track.Duration.TotalSeconds ?? 0;
     public string DurationText => TimeText.Format(Duration);
     public string PositionText => TimeText.Format(Position);
@@ -86,7 +88,7 @@ public sealed partial class AlbumPageViewModel : ObservableObject
     private void Update()
     {
         if (Album is not { } album) return;
-        var current = album.Tracks.FirstOrDefault(t => t.Track == _player.CurrentTrack);
+        var current = album.Tracks.FirstOrDefault(t => t.Track.Path == _player.CurrentTrack?.Path);
         IsActive = current is not null;
         Song = current ?? album.Tracks[0];
         Position = IsActive ? _player.PositionSeconds : 0;

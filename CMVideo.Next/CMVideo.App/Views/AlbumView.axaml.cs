@@ -38,13 +38,6 @@ public sealed partial class AlbumView : UserControl
     private void Top_PointerPressed(object? sender, PointerPressedEventArgs e) => (TopLevel.GetTopLevel(this) as MainWindow)?.MoveWindow(e);
     private void Songs_DoubleTapped(object? sender, TappedEventArgs e) => PlaySelected();
 
-    private void Songs_KeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Enter) return;
-        PlaySelected();
-        e.Handled = true;
-    }
-
     private void PlaySelected()
     {
         if (SongList.SelectedItem is TrackRow row && DataContext is AlbumPageViewModel page) page.Play(row);

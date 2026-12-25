@@ -39,6 +39,9 @@ public sealed partial class AlbumRow : ObservableObject
 
     [ObservableProperty] private double _playedSeconds;
 
+    /// <summary>Whether the song that is playing is on it.</summary>
+    [ObservableProperty] private bool _isCurrent;
+
     public AlbumRow(Album album, AppServices services)
     {
         (Album, _services) = (album, services);
@@ -49,6 +52,7 @@ public sealed partial class AlbumRow : ObservableObject
     public Album Album { get; }
     public IReadOnlyList<TrackRow> Tracks { get; }
     public string Details => string.Join(", ", new[] { Album.Artist, Album.Year > 0 ? Album.Year.ToString() : "", Album.Genre }.Where(x => x.Length > 0));
+    public string ArtistAndYear => Album.Year > 0 ? $"{Album.Artist}, {Album.Year}" : Album.Artist;
     public string Length => Math.Max(1, Math.Round(Album.Tracks.Sum(t => t.Duration.TotalMinutes))) is var minutes and > 1 ? $"{minutes:0} minutes" : "1 minute";
     public string Summary => $"{Details}. {(Tracks.Count == 1 ? "1 song" : $"{Tracks.Count} songs")}, {Length}";
 
@@ -84,10 +88,11 @@ public sealed partial class AlbumRow : ObservableObject
         double start = 0;
         foreach (var row in Tracks)
         {
-            row.IsCurrent = track is not null && row.Track == track;
+            row.IsCurrent = row.Track.Path == track?.Path;
             if (row.IsCurrent) _currentStart = start;
             start += row.Track.Duration.TotalSeconds;
         }
+        IsCurrent = track is not null;
         PlayedSeconds = track is null ? 0 : _currentStart;
     }
 

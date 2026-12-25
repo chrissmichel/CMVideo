@@ -5,12 +5,12 @@
     <Border Background="{DynamicResource SidebarBackground}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,1,0" Padding="8,8,12,8">
       <c:ZoomPanel Target="{Binding Zoom}">
       <Grid RowDefinitions="*,Auto" Width="260">
-        <ListBox Name="VideoList" Classes="side" ItemsSource="{Binding Videos}" DoubleTapped="List_DoubleTapped">
+        <ListBox Name="VideoList" Classes="side double" ItemsSource="{Binding Videos}" DoubleTapped="List_DoubleTapped">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="lib:VideoFile"><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" Margin="12,6" /></DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
-        <Button Name="SettingsButton" Grid.Row="1" Classes="bare side" Margin="0,8,0,0" Command="{Binding ToggleSettingsCommand}" ToolTip.Tip="Settings (Ctrl+,)">
+        <Button Name="SettingsButton" Grid.Row="1" Classes="bare side" Margin="0,8,0,0" Command="{Binding ToggleSettingsCommand}" c:KeyTip.Text="Settings" c:KeyTip.Action="Settings">
           <StackPanel Orientation="Horizontal" Spacing="10">
             <Path Classes="line" Data="{StaticResource IconSliders}" Width="19" Height="19" />
             <TextBlock Text="Settings" VerticalAlignment="Center" />

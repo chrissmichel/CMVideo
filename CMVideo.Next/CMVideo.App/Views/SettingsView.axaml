@@ -78,6 +78,9 @@
           <c:SettingRow Title="Motion" Description="Calm keeps the color changes and leaves out the movement.">
             <ListBox Classes="choice" ItemsSource="{Binding Main.Appearance.Movements}" SelectedItem="{Binding Main.Appearance.Movement}" />
           </c:SettingRow>
+          <c:SettingRow Title="Right-click menus" Description="Paper is light, like the page. Ink is dark, like the player.">
+            <ListBox Name="MenuLookChoice" Classes="choice" ItemsSource="{Binding MenuLooks}" SelectedItem="{Binding MenuLook}" />
+          </c:SettingRow>
           <c:SettingRow Title="Zoom" Description="You can also hold Ctrl and turn the mouse wheel.">
             <StackPanel Orientation="Horizontal" Spacing="12">
               <c:SeekBar Width="180" Height="24" Value="{Binding Main.ZoomSlider}" NumberText="{Binding Main.ZoomText}" DragCommand="{Binding Main.SetZoomSliderCommand}" />
@@ -85,7 +88,7 @@
               <Button Classes="glossy" Content="Reset" Command="{Binding Main.ResetZoomCommand}" />
             </StackPanel>
           </c:SettingRow>
-          <c:SettingRow Title="Now Playing shows" Description="The song as a landscape, the album cover, or a visualization that moves with the music.">
+          <c:SettingRow Title="Now Playing shows" Description="The song as a landscape, the artwork, or a visualization that moves with the music.">
             <ComboBox ItemsSource="{Binding Main.NowPlaying.Backgrounds}" SelectedItem="{Binding Main.NowPlaying.Background}" MinWidth="170" />
           </c:SettingRow>
           <StackPanel Spacing="10">
@@ -164,6 +167,25 @@
             </ItemsControl>
             <Button Classes="glossy" Content="Add folder" Click="AddFolder_Click" HorizontalAlignment="Left" Margin="0,6,0,0" />
           </StackPanel>
+          <StackPanel Spacing="6" IsVisible="{Binding HidesFolders}">
+            <TextBlock Text="Hidden folders" FontSize="17" FontWeight="Bold" />
+            <ItemsControl ItemsSource="{Binding HiddenFolders}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <Border BorderBrush="{DynamicResource DividerLine}" BorderThickness="0,0,0,1" Padding="0,8">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding}" VerticalAlignment="Center" />
+                      <Button Grid.Column="1" Classes="glossy" Content="Show again" Margin="16,0,0,0"
+                              Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).ShowFolderCommand}" CommandParameter="{Binding}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <c:SettingRow Title="Hide short sounds" Description="Keeps sounds under 30 seconds, such as samples and effects, out of your music.">
+            <ToggleButton Name="ShortSoundsSwitch" Classes="switch" IsChecked="{Binding HideShortSounds}" />
+          </c:SettingRow>
           <c:SettingRow Title="Look for changes" Description="{Binding Main.LibrarySummary}">
             <Button Classes="glossy" Content="Scan now" Command="{Binding RescanCommand}" IsEnabled="{Binding !Main.IsScanning}" />
           </c:SettingRow>
@@ -180,15 +202,44 @@
           </c:SettingRow>
         </StackPanel>
 
-        <ItemsControl ItemsSource="{Binding Shortcuts}" IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shortcuts}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:Shortcut">
-              <Border BorderBrush="{DynamicResource DividerLine}" BorderThickness="0,0,0,1" Padding="0,10">
-                <Grid ColumnDefinitions="*,200"><TextBlock Text="{Binding Action}" /><TextBlock Grid.Column="1" Classes="muted" Text="{Binding Keys}" /></Grid>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <StackPanel Classes="section" IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shortcuts}">
+          <TextBlock TextWrapping="Wrap" LineHeight="24" Text="Click a shortcut, then press the new keys. Backspace leaves it without keys, and Escape keeps it as it was." />
+          <ItemsControl ItemsSource="{Binding Shortcuts}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ShortcutGroup">
+                <StackPanel Margin="0,0,0,28">
+                  <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="Bold" Margin="0,0,0,6" />
+                  <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ShortcutRow">
+                        <Border BorderBrush="{DynamicResource DividerLine}" BorderThickness="0,0,0,1" Padding="0,5">
+                          <Grid ColumnDefinitions="*,170">
+                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Classes="keys" Classes.listening="{Binding IsListening}" Content="{Binding Text}" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Text}"
+                                    Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ListenCommand}" CommandParameter="{Binding}" />
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Margin="0,-28,0,0">
+            <TextBlock Text="Always the same" FontSize="17" FontWeight="Bold" Margin="0,0,0,6" />
+            <ItemsControl ItemsSource="{Binding FixedShortcuts}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border BorderBrush="{DynamicResource DividerLine}" BorderThickness="0,0,0,1" Padding="0,11">
+                    <Grid ColumnDefinitions="*,170"><TextBlock Text="{Binding Key}" /><TextBlock Grid.Column="1" Classes="muted" Text="{Binding Value}" Margin="14,0,0,0" /></Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <Button Name="ResetShortcutsButton" Classes="glossy" Content="Use the original shortcuts" Command="{Binding ResetShortcutsCommand}" HorizontalAlignment="Left" />
+        </StackPanel>
 
         <StackPanel Classes="section" IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=About}">
           <StackPanel Spacing="6">

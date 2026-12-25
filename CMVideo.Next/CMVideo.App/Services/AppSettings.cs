@@ -1,5 +1,7 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using CMVideo.App.Skinning;
+using CMVideo.Core.Library;
 
 namespace CMVideo.App.Services;
 
@@ -37,6 +39,20 @@ public sealed class AppSettings
 
     /// <summary>The folders to scan. Null until the user changes them: then it is Music and Videos.</summary>
     public List<string>? Folders { get; set; }
+
+    /// <summary>Folders inside those that should stay out of sight.</summary>
+    public List<string> HiddenFolders { get; set; } = [];
+
+    /// <summary>Leaves samples and sound effects out of the library.</summary>
+    public bool HideShortSounds { get; set; } = true;
+
+    [JsonConverter(typeof(JsonStringEnumConverter<AlbumSort>))]
+    public AlbumSort AlbumSort { get; set; }
+    public string AlbumLayout { get; set; } = "List";
+
+    /// <summary>Only the shortcuts the user changed, by action. Empty text means no keys. See Shortcuts.</summary>
+    public Dictionary<string, string> Shortcuts { get; set; } = [];
+    public bool InkMenus { get; set; }
 
     public static AppSettings Load(string path)
     {

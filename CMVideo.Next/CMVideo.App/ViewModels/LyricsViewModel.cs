@@ -11,6 +11,7 @@ public sealed partial class LyricRow(LyricLine line) : ObservableObject
 
     public string Text => line.Text;
     public TimeSpan? Time => line.Time;
+    public bool CanJump => Time is not null && Text.Length > 0;
 }
 
 /// <summary>
@@ -68,7 +69,7 @@ public sealed partial class LyricsViewModel : ObservableObject
 
     public void JumpTo(LyricRow row)
     {
-        if (row.Time is { } time && row.Text.Length > 0) _player.SeekToCommand.Execute(time.TotalSeconds);
+        if (row is { CanJump: true, Time: { } time }) _player.SeekToCommand.Execute(time.TotalSeconds);
     }
 
     private async Task ShowAsync()

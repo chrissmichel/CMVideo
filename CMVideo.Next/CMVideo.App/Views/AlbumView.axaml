@@ -22,7 +22,7 @@
         <TextBlock Text="{Binding Album.Summary}" FontSize="16" TextWrapping="Wrap" Margin="0,4,0,0" />
       </StackPanel>
 
-      <ListBox Name="SongList" Grid.Row="2" Classes="songs" ItemsSource="{Binding Album.Tracks}" Margin="20,0" VerticalAlignment="Center" DoubleTapped="Songs_DoubleTapped" KeyDown="Songs_KeyDown">
+      <ListBox Name="SongList" Grid.Row="2" Classes="songs" ItemsSource="{Binding Album.Tracks}" Margin="20,0" VerticalAlignment="Center" DoubleTapped="Songs_DoubleTapped">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:TrackRow">
             <Border Classes.playing="{Binding IsCurrent}" Height="40">
@@ -40,7 +40,7 @@
       </ListBox>
 
       <StackPanel Name="Position" Grid.Row="3" Margin="32,16,32,0">
-        <c:SongGraph Name="Graph" Classes="ink" Height="64" Unit="Time" Heights="{Binding Song.Heights}" Value="{Binding Position}" Maximum="{Binding Duration}" ChosenCommand="{Binding SeekToCommand}" />
+        <c:SongGraph Name="Graph" Classes="ink" Height="64" Unit="Time" Heights="{Binding Song.Heights}" Loop="{Binding Loop}" Value="{Binding Position}" Maximum="{Binding Duration}" ChosenCommand="{Binding SeekToCommand}" />
         <Panel Margin="0,6,0,0">
           <TextBlock Classes="time" Text="{Binding PositionText}" HorizontalAlignment="Left" />
           <TextBlock Classes="time" Text="{Binding DurationText}" HorizontalAlignment="Right" />
@@ -48,14 +48,14 @@
       </StackPanel>
 
       <Grid Name="Transport" Grid.Row="4" ColumnDefinitions="Auto,Auto,Auto,*" Margin="20,8,32,20">
-        <Button Classes="flat" Width="44" Height="44" Command="{Binding PreviousCommand}" ToolTip.Tip="Previous (Ctrl+Left)"><Path Classes="glyph flat" Data="{StaticResource IconFlatPrevious}" /></Button>
-        <Button Grid.Column="1" Classes="round" Width="56" Height="56" Margin="8,0" Background="{DynamicResource GraphInk}" Command="{Binding PlayPauseCommand}" ToolTip.Tip="Play or pause (Space)">
+        <Button Classes="flat" Width="44" Height="44" Command="{Binding PreviousCommand}" c:KeyTip.Text="Previous" c:KeyTip.Action="PreviousSong"><Path Classes="glyph flat" Data="{StaticResource IconFlatPrevious}" /></Button>
+        <Button Grid.Column="1" Classes="round" Width="56" Height="56" Margin="8,0" Background="{DynamicResource GraphInk}" Command="{Binding PlayPauseCommand}" c:KeyTip.Text="Play or pause" c:KeyTip.Action="PlayPause">
           <Panel>
             <Path Classes="flat" Classes.shown="{Binding !IsPlaying}" Data="{StaticResource IconFlatPlay}" Fill="{DynamicResource WindowBackground}" />
             <Path Classes="flat" Classes.shown="{Binding IsPlaying}" Data="{StaticResource IconFlatPause}" Fill="{DynamicResource WindowBackground}" />
           </Panel>
         </Button>
-        <Button Grid.Column="2" Classes="flat" Width="44" Height="44" Command="{Binding NextCommand}" ToolTip.Tip="Next (Ctrl+Right)"><Path Classes="glyph flat" Data="{StaticResource IconFlatNext}" /></Button>
+        <Button Grid.Column="2" Classes="flat" Width="44" Height="44" Command="{Binding NextCommand}" c:KeyTip.Text="Next" c:KeyTip.Action="NextSong"><Path Classes="glyph flat" Data="{StaticResource IconFlatNext}" /></Button>
         <TextBlock Grid.Column="3" Text="{Binding Title}" FontSize="16" FontWeight="Bold" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
       </Grid>
     </Grid>

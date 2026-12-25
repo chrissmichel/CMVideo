@@ -6,6 +6,9 @@ namespace CMVideo.Core.Library;
 /// <summary>What is stored about a file, so an unchanged file never has to be read again.</summary>
 public readonly record struct FileStamp(long SizeBytes, long ModifiedTicks);
 
+/// <summary>A stamp from the database. HasAdded is false for songs saved before the app kept that date.</summary>
+public readonly record struct SavedStamp(FileStamp Stamp, bool HasAdded);
+
 /// <summary>
 /// The SQLite file behind the app: the media library plus saved artist pages.
 /// Every method opens its own pooled connection, so it can be called from any thread.
@@ -36,6 +39,7 @@ public sealed class AppDatabase
             CREATE TABLE IF NOT EXISTS lyrics (
                 path TEXT PRIMARY KEY, size INTEGER NOT NULL, text TEXT, source_name TEXT, fetched INTEGER NOT NULL);
             """);
+        if (!HasColumn(db, "tracks", "added")) Execute(db, "ALTER TABLE tracks ADD COLUMN added INTEGER NOT NULL DEFAULT 0");
     }
 
     public LibrarySnapshot LoadLibrary()
@@ -44,15 +48,16 @@ public sealed class AppDatabase
         var tracks = new List<Track>();
         using (var cmd = db.CreateCommand())
         {
-            cmd.CommandText = "SELECT path,title,artist,album,genre,year,disc,number,duration_ms,size FROM tracks";
+            cmd.CommandText = "SELECT path,title,artist,album,genre,year,disc,number,duration_ms,size,added FROM tracks";
             using var r = cmd.ExecuteReader();
             while (r.Read())
             {
                 tracks.Add(new Track
                 {
-                    Path = r.GetString(0), Title = r.GetString(1), Artist = r.GetString(2), Album = r.GetString(3),
-                    Genre = r.GetString(4), Year = r.GetInt32(5), Disc = r.GetInt32(6), Number = r.GetInt32(7),
-                    Duration = TimeSpan.FromMilliseconds(r.GetInt64(8)), SizeBytes = r.GetInt64(9)
+                    Path = r.GetString(0), Title = NameRepair.Repair(r.GetString(1)), Artist = NameRepair.Repair(r.GetString(2)), Album = NameRepair.Repair(r.GetString(3)),
+                    Genre = NameRepair.Repair(r.GetString(4)), Year = r.GetInt32(5), Disc = r.GetInt32(6), Number = r.GetInt32(7),
+                    Duration = TimeSpan.FromMilliseconds(r.GetInt64(8)), SizeBytes = r.GetInt64(9),
+                    Added = new DateTime(r.GetInt64(10), DateTimeKind.Utc)
                 });
             }
         }
@@ -69,15 +74,15 @@ public sealed class AppDatabase
         return new LibrarySnapshot(tracks, videos);
     }
 
-    public Dictionary<string, FileStamp> LoadStamps()
+    public Dictionary<string, SavedStamp> LoadStamps()
     {
         using var db = Open();
         using var cmd = db.CreateCommand();
-        cmd.CommandText = "SELECT path,size,modified FROM tracks UNION ALL SELECT path,size,modified FROM videos";
-        var stamps = new Dictionary<string, FileStamp>(StringComparer.OrdinalIgnoreCase);
+        cmd.CommandText = "SELECT path,size,modified,added FROM tracks UNION ALL SELECT path,size,modified,1 FROM videos";
+        var stamps = new Dictionary<string, SavedStamp>(StringComparer.OrdinalIgnoreCase);
         using var r = cmd.ExecuteReader();
         while (r.Read())
-            stamps[r.GetString(0)] = new FileStamp(r.GetInt64(1), r.GetInt64(2));
+            stamps[r.GetString(0)] = new SavedStamp(new FileStamp(r.GetInt64(1), r.GetInt64(2)), r.GetInt64(3) > 0);
         return stamps;
     }
 
@@ -85,7 +90,8 @@ public sealed class AppDatabase
     public void ApplyScan(
         IEnumerable<(Track Track, long Modified)> tracks,
         IEnumerable<(VideoFile Video, long Modified)> videos,
-        IEnumerable<string> removedPaths)
+        IEnumerable<string> removedPaths,
+        IEnumerable<(string Path, DateTime Added)>? dates = null)
     {
         using var db = Open();
         using var tx = db.BeginTransaction();
@@ -93,11 +99,12 @@ public sealed class AppDatabase
         foreach (var (t, modified) in tracks)
         {
             Execute(db, """
-                INSERT OR REPLACE INTO tracks VALUES ($path,$title,$artist,$album,$genre,$year,$disc,$number,$ms,$size,$mod)
+                INSERT OR REPLACE INTO tracks (path,title,artist,album,genre,year,disc,number,duration_ms,size,modified,added)
+                VALUES ($path,$title,$artist,$album,$genre,$year,$disc,$number,$ms,$size,$mod,$added)
                 """,
                 ("$path", t.Path), ("$title", t.Title), ("$artist", t.Artist), ("$album", t.Album),
                 ("$genre", t.Genre), ("$year", t.Year), ("$disc", t.Disc), ("$number", t.Number),
-                ("$ms", (long)t.Duration.TotalMilliseconds), ("$size", t.SizeBytes), ("$mod", modified));
+                ("$ms", (long)t.Duration.TotalMilliseconds), ("$size", t.SizeBytes), ("$mod", modified), ("$added", t.Added.Ticks));
         }
 
         foreach (var (v, modified) in videos)
@@ -108,6 +115,9 @@ public sealed class AppDatabase
 
         foreach (string path in removedPaths)
             Execute(db, "DELETE FROM tracks WHERE path=$path; DELETE FROM videos WHERE path=$path; DELETE FROM loudness WHERE path=$path; DELETE FROM lyrics WHERE path=$path;", ("$path", path));
+
+        foreach (var (path, added) in dates ?? [])
+            Execute(db, "UPDATE tracks SET added=$added WHERE path=$path", ("$path", path), ("$added", added.Ticks));
 
         tx.Commit();
     }
@@ -179,6 +189,15 @@ public sealed class AppDatabase
         var db = new SqliteConnection(_connectionString);
         db.Open();
         return db;
+    }
+
+    private static bool HasColumn(SqliteConnection db, string table, string column)
+    {
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM pragma_table_info($table) WHERE name=$column";
+        cmd.Parameters.AddWithValue("$table", table);
+        cmd.Parameters.AddWithValue("$column", column);
+        return (long)cmd.ExecuteScalar()! > 0;
     }
 
     private static void Execute(SqliteConnection db, string sql, params (string Name, object? Value)[] args)
