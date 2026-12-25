@@ -137,4 +137,37 @@ public class PlayQueueTests
         queue.Append(Songs(2));
         Assert.Equal(2, queue.Tracks.Count);
     }
+
+    [Fact]
+    public void Between_the_groups_the_user_says_where_a_song_belongs()
+    {
+        var queue = new PlayQueue();
+        queue.Load(Songs(4));
+        queue.Append([Extra("x"), Extra("y")]);
+        queue.Move(2, 2, asAdded: true); // stays in its place, but joins the added songs
+        Assert.Equal(("x y 1 2 3", 3), (Coming(queue), queue.AddedCount));
+        queue.Move(0, 2, asAdded: false);
+        Assert.Equal(("y 1 x 2 3", 2), (Coming(queue), queue.AddedCount));
+        queue.Move(4, 0, asAdded: false); // before an added song there is no choice
+        Assert.Equal(("3 y 1 x 2", 3), (Coming(queue), queue.AddedCount));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Added_songs_can_be_cleared_and_brought_back(bool shuffle)
+    {
+        var queue = new PlayQueue(new Random(3)) { Shuffle = shuffle };
+        queue.Load(Songs(4));
+        string rest = Coming(queue);
+        queue.Append([Extra("x"), Extra("y")]);
+        var removed = queue.ClearAdded();
+        Assert.Equal((rest, 5 - 1), (Coming(queue), queue.Tracks.Count));
+        queue.Restore(removed, 0, wereAdded: true);
+        Assert.Equal(($"x y {rest}", 2), (Coming(queue), queue.AddedCount));
+        queue.Remove(3);
+        queue.Restore([Extra("z")], 3, wereAdded: false);
+        Assert.Equal((2, "z"), (queue.AddedCount, queue.Upcoming(4)[3].Title));
+        Assert.Empty(new PlayQueue().ClearAdded());
+    }
 }

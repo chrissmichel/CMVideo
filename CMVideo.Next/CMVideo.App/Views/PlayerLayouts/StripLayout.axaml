@@ -35,6 +35,7 @@
         </Panel>
       </Button>
       <pl:LoopButton />
+      <pl:SideButtons />
     </StackPanel>
   </Grid>
 </UserControl>

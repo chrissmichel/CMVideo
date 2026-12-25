@@ -51,6 +51,7 @@ Enter: play. Alt+N: play next. Alt+Q: add to queue. Alt+S: shuffle. Alt+A: open 
 Ctrl+C: copy title and artist. Alt+E: show in File Explorer. Space: play or pause. Ctrl+Left / Ctrl+Right:
 previous or next. Ctrl+Up / Ctrl+Down, or the wheel over the player: volume. Ctrl+F: search. F11: full screen.
 Ctrl+L: loop a part of the song. The first press sets where it starts, the second where it ends, the third turns it off.
+Ctrl+Q: queue. Ctrl+Shift+M: mini player, and back. In the queue, Alt+Up / Alt+Down move the selected song and Delete removes it.
 
 To add an action, add it to `Services/Shortcuts.cs` and do its work in `Views/Menus.cs` or `MainWindow`.
 
@@ -58,6 +59,14 @@ To add an action, add it to `Services/Shortcuts.cs` and do its work in `Views/Me
 
 The repeat-sign button in the player does the same as Ctrl+L, and a right click on the track sets a point
 where it was clicked. The two marks can be dragged. The loop ends when another song starts.
+
+## Queue and mini player
+
+The queue shows the songs you added, then the rest of what you started. Drag a song to move it, also from one
+group to the other. Removing and clearing can be undone.
+
+The mini player takes the place of the window. Drag it by the cover, and double-click the cover to go back. Made
+low enough, it turns into a strip. It remembers its place and size, and the pin decides whether it stays on top.
 
 ## Licenses
 

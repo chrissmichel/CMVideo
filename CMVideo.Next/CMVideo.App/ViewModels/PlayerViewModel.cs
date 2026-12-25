@@ -23,12 +23,12 @@ public sealed partial class PlayerViewModel : ObservableObject
     [ObservableProperty] private Bitmap? _coverColors;
     [ObservableProperty] private Bitmap? _cover;
     [ObservableProperty] private bool _isPlaying;
-    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(PlayPauseCommand))] private bool _hasMedia;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(PlayPauseCommand)), NotifyPropertyChangedFor(nameof(IsVideo))] private bool _hasMedia;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(PositionText), nameof(PositionOfDuration))] private double _positionSeconds;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(DurationText), nameof(PositionOfDuration))] private double _durationSeconds;
     [ObservableProperty] private double[]? _heights;
     [ObservableProperty] private bool _isSlim;
-    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(NextCommand), nameof(PreviousCommand))] private bool _hasTrack;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(NextCommand), nameof(PreviousCommand)), NotifyPropertyChangedFor(nameof(IsVideo))] private bool _hasTrack;
 
     /// <summary>While the user drags through the song: where they are. The song itself plays on.</summary>
     [ObservableProperty] private double _previewSeconds;
@@ -59,6 +59,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     public PlayQueue Queue { get; } = new();
     public SongLoop Loop { get; }
     public Track? CurrentTrack { get; private set; }
+    public bool IsVideo => HasMedia && !HasTrack;
     public string PositionText => TimeText.Format(PositionSeconds);
     public string DurationText => TimeText.Format(DurationSeconds);
     public string PositionOfDuration => HasMedia ? $"{PositionText} of {DurationText}" : "";

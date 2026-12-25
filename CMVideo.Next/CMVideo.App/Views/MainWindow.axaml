@@ -30,6 +30,7 @@
         <v:VideosView IsVisible="{Binding IsVideos}" />
         <v:SettingsView DataContext="{Binding Settings}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsSettings}" />
       </Panel>
+      <v:QueueView Name="QueuePanel" Grid.Row="1" HorizontalAlignment="Right" DataContext="{Binding Queue}" />
 
       <v:PlayerBar Name="PlayerBar" Grid.Row="2" DataContext="{Binding Player}" />
     </Grid>
@@ -37,12 +38,7 @@
     <v:AlbumView Name="AlbumPage" DataContext="{Binding AlbumPage}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsAlbum}" />
 
     <!-- What just happened, for a moment -->
-    <Border Name="NoteBlock" Background="{DynamicResource NumberFace}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24,0,24,96" Padding="18,0" MinHeight="44" MaxWidth="640" IsVisible="False">
-      <StackPanel Orientation="Horizontal" Spacing="18">
-        <TextBlock Text="{Binding Note.Text}" Foreground="{DynamicResource NumberInk}" MaxWidth="500" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-        <Button Name="UndoButton" Classes="bare" Command="{Binding Note.UndoCommand}" VerticalContentAlignment="Center" IsVisible="{Binding Note.CanUndo}"><TextBlock Text="Undo" FontWeight="Bold" Foreground="{DynamicResource NumberInk}" Margin="6,12" /></Button>
-      </StackPanel>
-    </Border>
+    <v:NoteBlock Name="NoteBlock" DataContext="{Binding Note}" Margin="24,0,24,96" />
 
     <StackPanel Name="WindowButtons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
       <Button Classes="flat caption" Click="Minimize_Click" ToolTip.Tip="Minimize"><Path Classes="glyph" Data="{StaticResource IconMinimize}" /></Button>

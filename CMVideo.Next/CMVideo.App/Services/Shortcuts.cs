@@ -6,7 +6,8 @@ namespace CMVideo.App.Services;
 public enum KeyAction
 {
     Play, PlayNext, AddToQueue, Shuffle, OpenAlbum, ShowLyrics, CopyTitle, ShowInExplorer, HideFolder, RemoveFolder,
-    PlayPause, NextSong, PreviousSong, LoopPart, VolumeUp, VolumeDown, Mute,
+    MoveUp, MoveDown, RemoveFromQueue,
+    PlayPause, NextSong, PreviousSong, LoopPart, Queue, MiniPlayer, VolumeUp, VolumeDown, Mute,
     Search, OpenFile, AddFolder, Rescan, FullScreen, Settings, ZoomIn, ZoomOut, ResetZoom
 }
 
@@ -30,11 +31,16 @@ public sealed class Shortcuts(AppSettings settings)
         new(KeyAction.ShowInExplorer, "The selected song, album or folder", "Show in File Explorer", "Alt+E"),
         new(KeyAction.HideFolder, "The selected song, album or folder", "Hide folder", "Alt+H"),
         new(KeyAction.RemoveFolder, "The selected song, album or folder", "Remove folder from library", ""),
+        new(KeyAction.MoveUp, "The selected song, album or folder", "Move up in the queue", "Alt+Up"),
+        new(KeyAction.MoveDown, "The selected song, album or folder", "Move down in the queue", "Alt+Down"),
+        new(KeyAction.RemoveFromQueue, "The selected song, album or folder", "Remove from the queue", "Delete"),
 
         new(KeyAction.PlayPause, "Player", "Play or pause", "Space"),
         new(KeyAction.NextSong, "Player", "Next song", "Ctrl+Right"),
         new(KeyAction.PreviousSong, "Player", "Previous song", "Ctrl+Left"),
         new(KeyAction.LoopPart, "Player", "Loop a part: start, end, off", "Ctrl+L"),
+        new(KeyAction.Queue, "Player", "Open or close the queue", "Ctrl+Q"),
+        new(KeyAction.MiniPlayer, "Player", "Mini player, or back from it", "Ctrl+Shift+M"),
         new(KeyAction.VolumeUp, "Player", "Louder", "Ctrl+Up"),
         new(KeyAction.VolumeDown, "Player", "Quieter", "Ctrl+Down"),
         new(KeyAction.Mute, "Player", "Mute", "Ctrl+M"),

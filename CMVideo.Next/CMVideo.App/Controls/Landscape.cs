@@ -12,7 +12,6 @@ public sealed class Landscape : SongGraph
 {
     public static readonly StyledProperty<IBrush?> FarProperty = AvaloniaProperty.Register<Landscape, IBrush?>(nameof(Far));
     public static readonly StyledProperty<IBrush?> SunProperty = AvaloniaProperty.Register<Landscape, IBrush?>(nameof(Sun));
-    private const double SunRadius = 56;
 
     private double[]? _path;
     private Geometry? _near, _far;
@@ -22,6 +21,8 @@ public sealed class Landscape : SongGraph
 
     public IBrush? Far { get => GetValue(FarProperty); set => SetValue(FarProperty, value); }
     public IBrush? Sun { get => GetValue(SunProperty); set => SetValue(SunProperty, value); }
+
+    private double SunRadius => Math.Min(56, Bounds.Height * 0.22);
 
     /// <summary>The middle of the sun: a little above the hills in front, so that it is always half set.</summary>
     private Point SunPlace(double fraction) => new(Bounds.Width * fraction, Bounds.Height * (1 - Hills.At(SunPath, fraction)));
@@ -51,6 +52,6 @@ public sealed class Landscape : SongGraph
         context.DrawGeometry(Far, null, _far);
         if (IsEnabled) context.DrawEllipse(Sun, null, SunPlace(Fraction), SunRadius, SunRadius);
         DrawAroundLoop(context, () => DrawSong(context, _near));
-        DrawMarks(context, share => SunPlace(share).Y - 28, bounds.Height);
+        DrawMarks(context, share => SunPlace(share).Y - SunRadius / 2, bounds.Height);
     }
 }

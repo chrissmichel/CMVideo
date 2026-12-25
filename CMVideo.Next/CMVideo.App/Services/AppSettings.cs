@@ -5,6 +5,9 @@ using CMVideo.Core.Library;
 
 namespace CMVideo.App.Services;
 
+/// <summary>The corner in screen pixels, and the size in the units of the window.</summary>
+public sealed record MiniPlace(int X, int Y, double Width, double Height);
+
 /// <summary>Everything the app remembers between runs, kept in settings.json.</summary>
 public sealed class AppSettings
 {
@@ -53,6 +56,10 @@ public sealed class AppSettings
     /// <summary>Only the shortcuts the user changed, by action. Empty text means no keys. See Shortcuts.</summary>
     public Dictionary<string, string> Shortcuts { get; set; } = [];
     public bool InkMenus { get; set; }
+
+    /// <summary>Where the mini player was last. Null until it has been moved or resized.</summary>
+    public MiniPlace? Mini { get; set; }
+    public bool MiniOnTop { get; set; } = true;
 
     public static AppSettings Load(string path)
     {

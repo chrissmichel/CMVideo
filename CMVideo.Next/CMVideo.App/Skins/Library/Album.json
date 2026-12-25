@@ -44,6 +44,7 @@
     "ButtonBorder": "Transparent",
     "ChoiceOn": "@bar",
     "ChoiceOnText": "@barInk",
+    "ChoiceQuiet": "@barQuiet",
 
     "SwitchOn": "@bar",
     "SwitchThumb": "@light",

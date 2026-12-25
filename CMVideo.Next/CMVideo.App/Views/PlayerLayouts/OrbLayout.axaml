@@ -45,7 +45,10 @@
         </StackPanel>
       </Panel>
 
-      <TextBlock Grid.Column="2" Classes="muted" Text="{Binding TimesText}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="14,0,20,10" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="14,0,20,10">
+        <TextBlock Classes="muted" Text="{Binding TimesText}" VerticalAlignment="Center" />
+        <pl:SideButtons />
+      </StackPanel>
     </Grid>
   </Grid>
 </UserControl>

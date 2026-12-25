@@ -7,6 +7,7 @@ namespace CMVideo.App.Motion;
 /// <summary>
 /// Calls a function with a value going from 0 to 1, once per screen refresh. Starting again
 /// replaces the run before it, so the caller only has to remember where things stand now.
+/// In a hidden window nothing is drawn, so there it goes straight to the end.
 /// </summary>
 public sealed class Tween(Func<TopLevel?> window, Action<double> step)
 {
@@ -19,7 +20,7 @@ public sealed class Tween(Func<TopLevel?> window, Action<double> step)
     public void Start(double milliseconds, Easing easing, double delay = 0, Action? done = null)
     {
         int run = ++_run;
-        if (window() is not { } top || milliseconds <= 0)
+        if (window() is not { IsVisible: true } top || milliseconds <= 0)
         {
             Finish();
             return;

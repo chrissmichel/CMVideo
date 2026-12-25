@@ -50,6 +50,7 @@
     "SwitchThumb": "#E6EBEE",
     "ChoiceOn": "#7F9CAF",
     "ChoiceOnText": "#1B2126",
+    "ChoiceQuiet": "#5E7788",
 
     "GraphFar": "#48545C",
     "GraphQuiet": "#55636C",

@@ -76,10 +76,10 @@ public sealed class PlayQueue(Random? random = null)
     }
 
     /// <summary>Puts songs right after the current one.</summary>
-    public void PlayNext(IEnumerable<Track> tracks) => Insert(tracks, 0);
+    public void PlayNext(IEnumerable<Track> tracks) => Insert(tracks, 0, areAdded: true);
 
     /// <summary>Puts songs after the ones the user added before, and before the rest of the list.</summary>
-    public void Append(IEnumerable<Track> tracks) => Insert(tracks, AddedCount);
+    public void Append(IEnumerable<Track> tracks) => Insert(tracks, AddedCount, areAdded: true);
 
     /// <summary>Takes out one of the upcoming songs. 0 is the next one.</summary>
     public void Remove(int place)
@@ -91,16 +91,35 @@ public sealed class PlayQueue(Random? random = null)
         ItemsChanged();
     }
 
-    /// <summary>Moves one of the upcoming songs to another place among them.</summary>
-    public void Move(int from, int to)
+    /// <summary>Takes out every upcoming song the user added, and returns them.</summary>
+    public IReadOnlyList<Track> ClearAdded()
     {
-        if (from == to || Math.Min(from, to) < 0 || Math.Max(from, to) >= UpcomingCount) return;
+        var added = _order.GetRange(_position + 1, AddedCount);
+        if (added.Count == 0) return [];
+        _order.RemoveRange(_position + 1, added.Count);
+        _items = _items.Except(added).ToList();
+        ItemsChanged();
+        return added.Select(i => i.Track).ToList();
+    }
+
+    /// <summary>Puts songs back that were taken out, as near to their old place as there is one.</summary>
+    public void Restore(IReadOnlyList<Track> tracks, int place, bool wereAdded)
+    {
+        if (_position < 0) return;
+        Insert(tracks, wereAdded ? Math.Min(place, AddedCount) : Math.Clamp(place, AddedCount, UpcomingCount), wereAdded);
+    }
+
+    /// <summary>Moves one of the upcoming songs to another place among them, and says which group it then belongs to.</summary>
+    public void Move(int from, int to, bool asAdded = false)
+    {
+        if (Math.Min(from, to) < 0 || Math.Max(from, to) >= UpcomingCount) return;
         int first = _position + 1;
         var item = _order[first + from];
         _order.RemoveAt(first + from);
         _order.Insert(first + to, item);
+        // The added songs always come first, so only between the two groups is there a choice.
         bool before = to == 0 || _order[first + to - 1].WasAdded, after = first + to + 1 < _order.Count && _order[first + to + 1].WasAdded;
-        item.WasAdded = after || (before && item.WasAdded); // it joins the group it was dropped in
+        item.WasAdded = after || (before && asAdded);
         if (!_shuffle) _items = [.. _order];
         ItemsChanged();
     }
@@ -120,9 +139,9 @@ public sealed class PlayQueue(Random? random = null)
         return Current;
     }
 
-    private void Insert(IEnumerable<Track> tracks, int place)
+    private void Insert(IEnumerable<Track> tracks, int place, bool areAdded)
     {
-        var added = tracks.Select(t => new Item(t) { WasAdded = true }).ToList();
+        var added = tracks.Select(t => new Item(t) { WasAdded = areAdded }).ToList();
         if (added.Count == 0) return;
         if (_position < 0)
         {

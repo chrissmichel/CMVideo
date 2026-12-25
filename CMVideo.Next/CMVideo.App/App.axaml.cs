@@ -19,12 +19,19 @@ public sealed class App : Application
             Resources.MergedDictionaries.Add(services.Skins.Library.Resources);
             var main = new MainViewModel(services);
             desktop.MainWindow = new MainWindow { DataContext = main };
-            desktop.MainWindow.Opened += (_, _) => _ = main.LoadAsync();
+            desktop.MainWindow.Opened += Load;
             desktop.Exit += (_, _) =>
             {
                 main.SaveSettings();
                 services.Dispose();
             };
+
+            // Only once: the window opens again each time it comes back from the mini player.
+            void Load(object? sender, EventArgs e)
+            {
+                desktop.MainWindow.Opened -= Load;
+                _ = main.LoadAsync();
+            }
         }
         base.OnFrameworkInitializationCompleted();
     }

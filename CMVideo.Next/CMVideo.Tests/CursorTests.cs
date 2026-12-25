@@ -36,9 +36,9 @@ public class CursorTests
         {
             if (w.Window.InputHitTest(new Point(x, y)) is not Control hit) continue;
             var around = hit.GetSelfAndVisualAncestors().OfType<Control>().ToList();
-            var owner = around.FirstOrDefault(c => IsClickable(c) || c is TextBox || c is ListBoxItem || c.Classes.Contains("caption"));
+            var owner = around.FirstOrDefault(c => IsClickable(c) || c is TextBox || c is ListBoxItem || c.Classes.Contains("grip") || c.Classes.Contains("caption"));
             bool isHeading = owner is ListBoxItem { DataContext: SidebarItem { IsHeading: true } };
-            string expected = owner is TextBox ? "Ibeam" : owner is not null && IsClickable(owner) && !isHeading ? "Hand" : "Arrow";
+            string expected = owner is TextBox ? "Ibeam" : owner?.Classes.Contains("grip") == true ? "SizeNorthSouth" : owner is not null && IsClickable(owner) && !isHeading ? "Hand" : "Arrow";
             string found = CursorAt(w, new Point(x, y));
             if (expected == "Hand") hands++;
             if (!string.Equals(found, expected, StringComparison.OrdinalIgnoreCase)) wrong.Add($"{page} {x},{y}: {owner?.GetType().Name} {owner?.Name} should be {expected}, is {found}");
@@ -69,6 +69,11 @@ public class CursorTests
         w.Main.Library.Play(w.Main.Library.Albums[0].Tracks[0]);
         await w.Settle(4);
         Check(w, "library");
+        w.Main.Queue.ToggleCommand.Execute(null);
+        await w.Settle(14);
+        Check(w, "queue");
+        w.Main.Queue.ToggleCommand.Execute(null);
+        await w.Settle(12);
         w.Main.Library.Layout = w.Main.Library.Layouts[^1];
         await w.Settle(4);
         Check(w, "covers");

@@ -16,8 +16,7 @@ public sealed partial class MainWindow : Window
     private readonly Tween _flight;
     private Rect _flightFrom, _flightTo;
     private Control? _landing, _openedFrom;
-    private readonly Tween _note;
-    private double _noteShown, _noteFrom;
+    private MiniWindow? _mini;
 
     public MainWindow()
     {
@@ -31,7 +30,6 @@ public sealed partial class MainWindow : Window
             Flyer.Width = _flightFrom.Width + (_flightTo.Width - _flightFrom.Width) * t;
             Flyer.Height = _flightFrom.Height + (_flightTo.Height - _flightFrom.Height) * t;
         });
-        _note = new Tween(this, t => PoseNote(_noteFrom + ((Main?.Note.IsShown == true ? 1 : 0) - _noteFrom) * t));
         Menus = new Menus(this);
         AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
         AddHandler(PointerWheelChangedEvent, OnWheel, RoutingStrategies.Tunnel);
@@ -48,7 +46,6 @@ public sealed partial class MainWindow : Window
         PlayerBar.UseSkins(main.Skins.Player);
         main.Appearance.Window = this;
         main.PropertyChanged += OnMainChanged;
-        main.Note.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(NoteViewModel.IsShown)) MoveNote(main.Note.IsShown); };
         DragDrop.SetAllowDrop(this, true);
         DragDrop.AddDragOverHandler(this, OnDragOver);
         DragDrop.AddDragLeaveHandler(this, (_, _) => main.Note.Hide());
@@ -62,23 +59,34 @@ public sealed partial class MainWindow : Window
 
     private void OnMainChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(MainViewModel.Page) || Main is not { } main) return;
+        if (Main is not { } main) return;
+        if (e.PropertyName == nameof(MainViewModel.IsMini)) SwitchWindows(main);
+        if (e.PropertyName != nameof(MainViewModel.Page)) return;
         if (main.IsAlbum) return; // has its own entrance
         if (Pages.Children.FirstOrDefault(p => p.IsVisible) is { } page) Motions.Show(page, PageFade);
     }
 
-    /// <summary>The note comes up from the player and goes back the same way.</summary>
-    private void MoveNote(bool shows)
-    {
-        _noteFrom = _noteShown;
-        NoteBlock.IsVisible = true;
-        _note.Start(shows ? 200 : 140, Motions.Out, done: () => NoteBlock.IsVisible = shows);
-    }
+    public MiniWindow? Mini => _mini;
 
-    private void PoseNote(double shown)
+    /// <summary>One window makes way for the other. The colors fade in whichever can be seen.</summary>
+    private void SwitchWindows(MainViewModel main)
     {
-        _noteShown = NoteBlock.Opacity = shown;
-        NoteBlock.RenderTransform = shown < 1 && !Motions.IsCalm ? new Avalonia.Media.TranslateTransform(0, 10 * (1 - shown)) : null;
+        if (main.IsMini)
+        {
+            if (WindowState == WindowState.FullScreen) ToggleFullScreen();
+            _mini = new MiniWindow { DataContext = main };
+            _mini.Dismissed += () => main.IsMini = false;
+            Menus.Attach(_mini);
+            main.Appearance.Window = _mini;
+            _mini.Open(beside: this);
+            Hide();
+            return;
+        }
+        main.Appearance.Window = this;
+        Show();
+        Activate();
+        _mini?.Close();
+        _mini = null;
     }
 
     private static IReadOnlyList<string> PathsIn(DragEventArgs e) => e.DataTransfer.TryGetFiles()?.Select(f => f.TryGetLocalPath()).OfType<string>().ToList() ?? [];
@@ -100,6 +108,7 @@ public sealed partial class MainWindow : Window
     public void ShowLyrics()
     {
         if (Main is not { } main) return;
+        main.IsMini = false;
         if (main.IsAlbum) CloseAlbum();
         main.NowPlaying.SongLook ??= NowPlayingViewModel.Landscape; // visualizations have no lyrics
         main.Page = ViewModels.Page.NowPlaying;
@@ -109,6 +118,7 @@ public sealed partial class MainWindow : Window
     /// <summary>Opens an album, its cover flying from the library if it can be seen there.</summary>
     public async Task OpenAlbumAsync(AlbumRow album)
     {
+        if (Main is { IsMini: true } mini) mini.IsMini = false;
         if (LibraryPage.FindCover(album) is { } cover)
         {
             await OpenAlbumAsync(album, cover);
@@ -214,6 +224,7 @@ public sealed partial class MainWindow : Window
 
     private bool GoBack(MainViewModel main)
     {
+        if (QueuePanel.CancelDrag()) return true;
         if (WindowState == WindowState.FullScreen) ToggleFullScreen();
         else if (main.IsAlbum) CloseAlbum();
         else if (SearchBox.IsFocused)
@@ -222,6 +233,7 @@ public sealed partial class MainWindow : Window
             Pages.Focus();
         }
         else if (main.IsSettings) main.ToggleSettingsCommand.Execute(null);
+        else if (main.Queue.IsOpen) ToggleQueue(main);
         else return false;
         return true;
     }
@@ -233,14 +245,10 @@ public sealed partial class MainWindow : Window
         if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && e.Source is not ListBoxItem) return false; // Enter presses buttons
         switch (action)
         {
-            case KeyAction.PlayPause when main.IsAlbum: main.AlbumPage.PlayPauseCommand.Execute(null); break;
-            case KeyAction.PlayPause: main.Player.PlayPauseCommand.Execute(null); break;
-            case KeyAction.NextSong: main.Player.NextCommand.Execute(null); break;
-            case KeyAction.PreviousSong: main.Player.PreviousCommand.Execute(null); break;
-            case KeyAction.LoopPart when main.Player.HasMedia: main.Player.Loop.PressCommand.Execute(null); break;
+            case KeyAction.Queue when main.IsAlbum: return false; // there is no room for it on that page
+            case KeyAction.Queue: ToggleQueue(main); break;
             case KeyAction.VolumeUp: ChangeVolume(0.04); break;
             case KeyAction.VolumeDown: ChangeVolume(-0.04); break;
-            case KeyAction.Mute: main.Player.ToggleMuteCommand.Execute(null); break;
             case KeyAction.Search when main.IsAlbum: return false; // the search box is not on that page
             case KeyAction.Search: SearchBox.Focus(); SearchBox.SelectAll(); break;
             case KeyAction.OpenFile: _ = PickFilesAsync(); break;
@@ -251,9 +259,16 @@ public sealed partial class MainWindow : Window
             case KeyAction.ZoomIn: main.ZoomBy(1); break;
             case KeyAction.ZoomOut: main.ZoomBy(-1); break;
             case KeyAction.ResetZoom: main.ResetZoomCommand.Execute(null); break;
-            default: return Menus.Do(action); // everything that is done to a song, an album or a folder
+            default: return main.DoInPlayer(action) || Menus.Do(action); // the latter is everything that is done to a song, an album or a folder
         }
         return true;
+    }
+
+    /// <summary>From the keyboard, so without sliding.</summary>
+    private void ToggleQueue(MainViewModel main)
+    {
+        QueuePanel.SkipsMotion = true;
+        main.Queue.ToggleCommand.Execute(null);
     }
 
     private void ToggleMaximized() =>

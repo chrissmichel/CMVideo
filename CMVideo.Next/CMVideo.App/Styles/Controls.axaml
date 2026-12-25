@@ -85,6 +85,11 @@
   </Style>
   <Style Selector="Button.round Path.shown"><Setter Property="Opacity" Value="1" /><Setter Property="RenderTransform" Value="scale(1)" /></Style>
 
+  <!-- A block in the colors of the player, wherever it is: in the queue and the mini player -->
+  <Style Selector="Border.block"><Setter Property="Background" Value="{DynamicResource ChoiceOn}" /><Setter Property="TextElement.Foreground" Value="{DynamicResource ChoiceOnText}" /></Style>
+  <Style Selector="Border.block Path.glyph"><Setter Property="Fill" Value="{DynamicResource ChoiceOnText}" /></Style>
+  <Style Selector="Border.block Path.line"><Setter Property="Stroke" Value="{DynamicResource ChoiceOnText}" /></Style>
+
   <!-- Raised glossy button -->
   <Style Selector="Button.glossy">
     <Setter Property="Padding" Value="14,6" />
@@ -120,6 +125,8 @@
   </Style>
   <Style Selector="Button.flat:pointerover /template/ Border#Face, ToggleButton.flat:pointerover /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource RowHover}" /></Style>
   <Style Selector="ToggleButton.flat:checked /template/ Border#Face, Button.flat.on /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource RowSelected}" /></Style>
+  <Style Selector="Border.block Button.flat:pointerover /template/ Border#Face, Border.block ToggleButton.flat:pointerover /template/ Border#Face"><Setter Property="Background" Value="Transparent" /></Style>
+  <Style Selector="Border.block ToggleButton.flat:checked /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource ChoiceQuiet}" /></Style>
   <Style Selector="Button.caption"><Setter Property="Width" Value="44" /><Setter Property="Height" Value="{DynamicResource TopBarHeight}" /></Style>
   <Style Selector="Button.close:pointerover /template/ Border#Face"><Setter Property="Background" Value="#D83B2F" /></Style>
   <Style Selector="Button.close:pointerover Path"><Setter Property="Fill" Value="White" /></Style>
@@ -428,6 +435,7 @@
   </Style>
   <Style Selector="ScrollBar Thumb:pointerover /template/ Border#Grip"><Setter Property="Background" Value="{DynamicResource AccentColor}" /></Style>
   <Style Selector="ToolTip">
+    <Setter Property="IsHitTestVisible" Value="False" />
     <Setter Property="Background" Value="{DynamicResource PanelBackground}" />
     <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
     <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
@@ -453,6 +461,7 @@
     <Setter Property="Quiet" Value="{DynamicResource GraphQuiet}" />
     <Setter Property="Played" Value="{DynamicResource GraphPlayed}" />
   </Style>
+  <Style Selector="Border.block c|SongGraph"><Setter Property="Quiet" Value="{DynamicResource ChoiceQuiet}" /><Setter Property="Played" Value="{DynamicResource ChoiceOnText}" /></Style>
   <Style Selector="c|SongGraph.ink"><Setter Property="Played" Value="{DynamicResource GraphInk}" /></Style>
   <Style Selector="c|SongShape"><Setter Property="Fill" Value="{DynamicResource GraphPlayed}" /></Style>
   <Style Selector="c|SongShape.now"><Setter Property="Fill" Value="{DynamicResource GraphInk}" /></Style>

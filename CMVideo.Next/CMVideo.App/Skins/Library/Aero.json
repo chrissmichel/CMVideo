@@ -49,6 +49,7 @@
     "SwitchThumb": ["0 #FFFFFF", "0.5 #C3DCF6", "1 #6FA5DE"],
     "ChoiceOn": "#2477D4",
     "ChoiceOnText": "#FFFFFF",
+    "ChoiceQuiet": "#79ABE5",
 
     "GraphFar": "#C9DDF1",
     "GraphQuiet": "#A9C8E8",

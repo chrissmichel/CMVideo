@@ -22,6 +22,8 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsMusic), nameof(IsNowPlaying), nameof(IsVideos), nameof(IsSettings), nameof(IsAlbum), nameof(ShowsSong), nameof(ShowsVisualization))]
     private Page _page;
+    /// <summary>The small window has taken the place of the large one.</summary>
+    [ObservableProperty] private bool _isMini;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(LibrarySummary))] private bool _isScanning;
     [ObservableProperty] private IReadOnlyList<VideoFile> _videos = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ZoomSlider), nameof(ZoomText))] private double _zoom;
@@ -33,6 +35,7 @@ public sealed partial class MainViewModel : ObservableObject
         Library = new LibraryViewModel(services, Player);
         NowPlaying = new NowPlayingViewModel(services, Player);
         AlbumPage = new AlbumPageViewModel(services, Player);
+        Queue = new QueueViewModel(services, Player, Note);
         Settings = new SettingsViewModel(services, this);
         Library.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Library.Albums)) OnPropertyChanged(nameof(LibrarySummary)); };
         _page = services.Settings.StartPage switch { "Now Playing" => Page.NowPlaying, "Videos" => Page.Videos, _ => Page.Music };
@@ -67,6 +70,7 @@ public sealed partial class MainViewModel : ObservableObject
     public NowPlayingViewModel NowPlaying { get; }
     public AlbumPageViewModel AlbumPage { get; }
     public SettingsViewModel Settings { get; }
+    public QueueViewModel Queue { get; }
     public NoteViewModel Note { get; } = new();
     public Shortcuts Shortcuts => _services.Shortcuts;
     public Appearance Appearance => _services.Appearance;
@@ -156,9 +160,43 @@ public sealed partial class MainViewModel : ObservableObject
         UpdateForPage();
     }
 
+    partial void OnIsMiniChanged(bool value) => UpdateForPage();
+
+    [RelayCommand]
+    private void ToggleMini() => IsMini = !IsMini;
+
+    public MiniPlace? MiniPlace { get => _services.Settings.Mini; set => _services.Settings.Mini = value; }
+
+    public bool IsMiniOnTop
+    {
+        get => _services.Settings.MiniOnTop;
+        set
+        {
+            _services.Settings.MiniOnTop = value;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>The shortcuts that do the same in both windows.</summary>
+    public bool DoInPlayer(KeyAction action)
+    {
+        switch (action)
+        {
+            case KeyAction.PlayPause when IsAlbum && !IsMini: AlbumPage.PlayPauseCommand.Execute(null); break;
+            case KeyAction.PlayPause: Player.PlayPauseCommand.Execute(null); break;
+            case KeyAction.NextSong: Player.NextCommand.Execute(null); break;
+            case KeyAction.PreviousSong: Player.PreviousCommand.Execute(null); break;
+            case KeyAction.LoopPart: if (Player.HasMedia) Player.Loop.PressCommand.Execute(null); break;
+            case KeyAction.Mute: Player.ToggleMuteCommand.Execute(null); break;
+            case KeyAction.MiniPlayer: ToggleMini(); break;
+            default: return false;
+        }
+        return true;
+    }
+
     private void UpdateForPage()
     {
-        Appearance.ShowPage(Page is Page.Music or Page.Videos or Page.Settings, IsAlbum ? _viewedColor : null);
+        Appearance.ShowPage(!IsMini && Page is (Page.Music or Page.Videos or Page.Settings), IsAlbum && !IsMini ? _viewedColor : null);
         Player.IsSlim = IsNowPlaying && NowPlaying.ShowsLandscape; // the landscape is the seek bar there, so the player needs none
     }
 
@@ -254,10 +292,10 @@ public sealed partial class MainViewModel : ObservableObject
         Note.Show(note, undo: () => UseFolders(folders, hidden));
     }
 
-    public void PlayNext(IReadOnlyList<Track> tracks) => Queue(tracks, Player.PlayNext, "Plays next");
-    public void AddToQueue(IReadOnlyList<Track> tracks) => Queue(tracks, Player.AddToQueue, "Added to queue");
+    public void PlayNext(IReadOnlyList<Track> tracks) => Enqueue(tracks, Player.PlayNext, "Plays next");
+    public void AddToQueue(IReadOnlyList<Track> tracks) => Enqueue(tracks, Player.AddToQueue, "Added to queue");
 
-    private void Queue(IReadOnlyList<Track> tracks, Action<IReadOnlyList<Track>> add, string note)
+    private void Enqueue(IReadOnlyList<Track> tracks, Action<IReadOnlyList<Track>> add, string note)
     {
         if (tracks.Count == 0) return;
         bool starts = Player.CurrentTrack is null;

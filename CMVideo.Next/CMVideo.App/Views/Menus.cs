@@ -33,8 +33,11 @@ public sealed class Menus
     public Menus(MainWindow window)
     {
         _window = window;
-        window.AddHandler(InputElement.ContextRequestedEvent, OnRequested);
+        Attach(window);
     }
+
+    /// <summary>The mini player gets the same menus.</summary>
+    public void Attach(Window window) => window.AddHandler(InputElement.ContextRequestedEvent, OnRequested);
 
     /// <summary>The menu that is open, or was last.</summary>
     public ContextMenu? Current { get; private set; }
@@ -68,7 +71,7 @@ public sealed class Menus
 
     private IEnumerable<Control> Targets()
     {
-        if (_window.FocusManager?.GetFocusedElement() is Control { DataContext: TrackRow or AlbumRow or SidebarItem or VideoFile } focused) yield return focused;
+        if (_window.FocusManager?.GetFocusedElement() is Control { DataContext: TrackRow or AlbumRow or SidebarItem or VideoFile or QueueRow } focused) yield return focused;
         // Pressing a button takes the focus, but the selected song still looks selected.
         foreach (var list in _window.GetVisualDescendants().OfType<ListBox>())
             if (list.Classes.Contains("songs") && list.IsEffectivelyVisible && list.SelectedItem is TrackRow && list.ContainerFromIndex(list.SelectedIndex) is { } song) yield return song;
@@ -79,7 +82,7 @@ public sealed class Menus
     {
         if (e.Handled || e.Source is not Control source) return;
         e.Handled = true;
-        Point? pointer = e.TryGetPosition(_window, out var at) ? at : null;
+        Point? pointer = e.TryGetPosition(TopLevel.GetTopLevel(source), out var at) ? at : null;
         if ((source as TextBox ?? source.FindAncestorOfType<TextBox>()) is { } box)
         {
             Open(source, pointer, ForText(box));
@@ -100,6 +103,8 @@ public sealed class Menus
         TrackRow row => ForSong(row.Track, () => Main.NowPlaying.PlayQueueItem(row)),
         AlbumRow album => ForAlbum(album),
         AlbumPageViewModel { Album: { } album } => ForAlbum(album, isOpen: true),
+        QueueRow row => ForQueue(row),
+        MainViewModel when Main.IsMini => [.. ForMini(), .. Main.Player.CurrentTrack is { } track ? ForSong(track, play: null).Prepend(Line) : []],
         SidebarItem { IsHeading: false, Kind: not SidebarKind.AllMusic } item => ForSidebar(item),
         VideoFile video => [new("Play", () => Main.PlayVideo(video), KeyAction.Play), Line, Explorer(video.Path)],
         PlayerViewModel or NowPlayingViewModel or LyricsViewModel when Main.Player.CurrentTrack is { } track => ForSong(track, play: null),
@@ -130,6 +135,26 @@ public sealed class Menus
         yield return new("Copy title and artist", () => Copy(track), KeyAction.CopyTitle);
         yield return Explorer(track.Path);
     }
+
+    /// <summary>One of the songs that follow. It can be put elsewhere, or taken out.</summary>
+    private IEnumerable<Entry> ForQueue(QueueRow row)
+    {
+        var queue = Main.Queue;
+        yield return new("Play now", () => queue.Play(row), KeyAction.Play);
+        yield return new("Move up", () => queue.MoveBy(row, -1), KeyAction.MoveUp);
+        yield return new("Move down", () => queue.MoveBy(row, 1), KeyAction.MoveDown);
+        yield return new("Remove from the queue", () => queue.RemoveCommand.Execute(row), KeyAction.RemoveFromQueue);
+        yield return Line;
+        if (Main.Library.FindAlbum(row.Track) is { } album) yield return OpenAlbum(album);
+        yield return new("Copy title and artist", () => Copy(row.Track), KeyAction.CopyTitle);
+        yield return Explorer(row.Track.Path);
+    }
+
+    private IEnumerable<Entry> ForMini() =>
+    [
+        new("Back to the full window", () => Main.IsMini = false, KeyAction.MiniPlayer),
+        new("Keep on top", () => Main.IsMiniOnTop = !Main.IsMiniOnTop, IsChosen: Main.IsMiniOnTop),
+    ];
 
     private IEnumerable<Entry> ForAlbum(AlbumRow row, bool isOpen = false)
     {
@@ -203,7 +228,7 @@ public sealed class Menus
 
     private async void Copy(Track track)
     {
-        if (_window.Clipboard is not { } clipboard) return;
+        if ((_window.Mini ?? (TopLevel)_window).Clipboard is not { } clipboard) return;
         await clipboard.SetTextAsync($"{track.Title} - {track.Artist}");
         Main.Note.Show($"Copied: {track.Title}");
     }
@@ -219,7 +244,7 @@ public sealed class Menus
         var menu = new ContextMenu { ItemsSource = _entries.Select(Row).ToList(), Placement = pointer is null ? PlacementMode.BottomEdgeAlignedLeft : PlacementMode.Pointer };
         menu.Classes.Set("ink", Main.Settings.MenuLook == SettingsViewModel.Ink);
         menu.AddHandler(InputElement.KeyDownEvent, (_, e) => e.Handled = Press(e), RoutingStrategies.Tunnel); // an open menu keeps its keys from the window
-        if (pointer is { } at) menu.Opened += (_, _) => Dispatcher.UIThread.Post(() => Grow(menu, at), DispatcherPriority.Loaded);
+        if (pointer is { } at) menu.Opened += (_, _) => Dispatcher.UIThread.Post(() => Grow(menu, source, at), DispatcherPriority.Loaded);
         if (pointer is not null && !Motions.IsCalm) menu.Opacity = 0; // until it starts to grow
         Current = menu;
         menu.Open(source);
@@ -236,14 +261,14 @@ public sealed class Menus
     }
 
     /// <summary>Lets the menu grow out of the pointer. Menus opened from the keyboard are simply there.</summary>
-    private void Grow(ContextMenu menu, Point pointer)
+    private static void Grow(ContextMenu menu, Control source, Point pointer)
     {
-        if (Motions.IsCalm || TopLevel.GetTopLevel(menu) is null)
+        if (Motions.IsCalm || TopLevel.GetTopLevel(menu) is null || TopLevel.GetTopLevel(source) is not { } window)
         {
             menu.Opacity = 1;
             return;
         }
-        var corner = menu.PointToClient(_window.PointToScreen(pointer)); // near an edge, the menu opens to the other side
+        var corner = menu.PointToClient(window.PointToScreen(pointer)); // near an edge, the menu opens to the other side
         menu.RenderTransformOrigin = new RelativePoint(Math.Clamp(corner.X, 0, menu.Bounds.Width), Math.Clamp(corner.Y, 0, menu.Bounds.Height), RelativeUnit.Absolute);
         new Tween(menu, t =>
         {

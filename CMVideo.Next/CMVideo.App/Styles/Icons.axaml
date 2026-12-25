@@ -27,6 +27,13 @@
   <StreamGeometry x:Key="IconList">M 3,3.500 H 6.500 V 7 H 3 Z M 3,11 H 6.500 V 14.500 H 3 Z M 10,5.200 H 15 M 10,12.700 H 15</StreamGeometry>
   <StreamGeometry x:Key="IconCovers">M 3,3 H 7.500 V 7.500 H 3 Z M 10.500,3 H 15 V 7.500 H 10.500 Z M 3,10.500 H 7.500 V 15 H 3 Z M 10.500,10.500 H 15 V 15 H 10.500 Z</StreamGeometry>
 
+  <StreamGeometry x:Key="IconQueue">M 3,5 H 15 M 3,9 H 15 M 3,13 H 10</StreamGeometry>
+  <StreamGeometry x:Key="IconMini">M 2.500,4 H 15.500 V 14 H 2.500 Z M 9,9 H 13 V 11.500 H 9 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconCross">M 4.500,4.500 L 13.500,13.500 M 13.500,4.500 L 4.500,13.500</StreamGeometry>
+  <StreamGeometry x:Key="IconPin">M 7,3 H 11 L 10.250,7.500 L 12.500,9.750 H 5.500 L 7.750,7.500 Z M 9,9.750 V 15</StreamGeometry>
+  <StreamGeometry x:Key="IconExpand">M 10.500,3.500 H 14.500 V 7.500 M 14.500,3.500 L 10,8 M 7.500,14.500 H 3.500 V 10.500 M 3.500,14.500 L 8,10</StreamGeometry>
+  <StreamGeometry x:Key="IconGrip">M 0,0 H 2.400 V 2.400 H 0 Z M 5.600,0 H 8 V 2.400 H 5.600 Z M 0,5 H 2.400 V 7.400 H 0 Z M 5.600,5 H 8 V 7.400 H 5.600 Z M 0,10 H 2.400 V 12.400 H 0 Z M 5.600,10 H 8 V 12.400 H 5.600 Z</StreamGeometry>
+
   <!-- Transport for the flat looks, in a 22 unit square -->
   <StreamGeometry x:Key="IconFlatPlay">M 7,4.6 L 18,11 L 7,17.4 Z</StreamGeometry>
   <StreamGeometry x:Key="IconFlatPause">M 6.2,4.6 H 9.6 V 17.4 H 6.2 Z M 12.4,4.6 H 15.8 V 17.4 H 12.4 Z</StreamGeometry>
