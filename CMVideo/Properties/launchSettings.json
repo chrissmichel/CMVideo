@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "CMVideo": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "ENABLE_XAML_DIAGNOSTICS_SOURCE_INFO": "1"
+      }
+    }
+  }
+}

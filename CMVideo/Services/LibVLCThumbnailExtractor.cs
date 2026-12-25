@@ -43,16 +43,16 @@ namespace CMVideo.Services
             }
         }
 
-        private MemoryMappedFile _currentMappedFile;
-        private MemoryMappedViewAccessor _currentMappedViewAccessor;
+        private MemoryMappedFile? _currentMappedFile;
+        private MemoryMappedViewAccessor? _currentMappedViewAccessor;
         private bool _frameCaptured;
-        private string _outputPath;
+        private string? _outputPath;
         private readonly object _lockObject = new object();
 
         /// <summary>
         /// Extract thumbnail from video file
         /// </summary>
-        public async Task<string> ExtractThumbnailAsync(string videoPath, string outputPath)
+        public async Task<string?> ExtractThumbnailAsync(string videoPath, string outputPath)
         {
             if (string.IsNullOrEmpty(videoPath) || !File.Exists(videoPath))
             {
@@ -212,7 +212,7 @@ namespace CMVideo.Services
             try
             {
                 using (var image = new Image<SixLabors.ImageSharp.PixelFormats.Bgra32>((int)(Pitch / BytePerPixel), (int)Lines))
-                using (var sourceStream = _currentMappedFile.CreateViewStream())
+                using (var sourceStream = _currentMappedFile!.CreateViewStream())
                 {
                     // Read pixel data from memory-mapped file
                     var pixelMemoryGroup = image.GetPixelMemoryGroup();
@@ -225,7 +225,7 @@ namespace CMVideo.Services
                     image.Mutate(ctx => ctx.Crop((int)Width, (int)Height));
 
                     // Save as JPEG
-                    using (var outputFile = File.Open(_outputPath, FileMode.Create))
+                    using (var outputFile = File.Open(_outputPath!, FileMode.Create))
                     {
                         image.SaveAsJpeg(outputFile, new SixLabors.ImageSharp.Formats.Jpeg.JpegEncoder { Quality = 85 });
                     }
