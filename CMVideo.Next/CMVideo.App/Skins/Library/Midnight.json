@@ -3,9 +3,11 @@
   "name": "Midnight",
   "author": "CMVideo",
   "font": "Segoe UI",
+  "fontWeight": 400,
   "dark": true,
   "goesWith": "Slate Strip",
   "corners": { "ButtonCorner": 2, "PanelCorner": 0 },
+  "numbers": { "TopBarHeight": 34, "SearchHeight": 26 },
   "brushes": {
     "WindowBackground": "#3B444B",
     "ToolbarBackground": "#465159",
@@ -25,6 +27,7 @@
     "RowHover": "Transparent",
     "RowSelected": "#5A6871",
     "RowSelectedBorder": "Transparent",
+    "PlayingRow": "Transparent",
     "PlayingText": "#FFFFFF",
     "ScrollThumb": "#66747E",
 
@@ -43,6 +46,16 @@
     "SwitchOn": "#7F9CAF",
     "SliderTrack": "#2F363C",
     "SliderFill": "#B9C5CD",
-    "SliderThumb": "#E6EBEE"
+    "SliderThumb": "#E6EBEE",
+    "SwitchThumb": "#E6EBEE",
+    "ChoiceOn": "#7F9CAF",
+    "ChoiceOnText": "#1B2126",
+
+    "GraphFar": "#48545C",
+    "GraphQuiet": "#55636C",
+    "GraphPlayed": "#7F9CAF",
+    "GraphInk": "#B9C5CD",
+    "NumberFace": "#E6EBEE",
+    "NumberInk": "#1F262B"
   }
 }

@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CMVideo.App.ViewModels" x:Class="CMVideo.App.Views.LyricsPanel" x:DataType="vm:LyricsViewModel">
+  <UserControl.Styles>
+    <!-- Under the words, or in their place when there are none -->
+    <Style Selector="TextBlock.note"><Setter Property="Grid.Row" Value="1" /></Style>
+    <Style Selector="TextBlock.note.alone"><Setter Property="Grid.Row" Value="0" /></Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="*,Auto">
+    <ScrollViewer Name="TimedScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden" Background="Transparent" IsVisible="{Binding IsTimed}">
+      <ItemsControl Name="TimedLines" ItemsSource="{Binding Lines}" VerticalAlignment="Top">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:LyricRow">
+            <Button Classes="bare line" Classes.now="{Binding IsCurrent}" MinHeight="44" VerticalContentAlignment="Center" Click="Line_Click">
+              <TextBlock Text="{Binding Text}" FontSize="27" FontWeight="Bold" LineHeight="36" TextWrapping="Wrap" />
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+        <ItemsControl.Styles>
+          <Style Selector="Button.line TextBlock">
+            <Setter Property="Opacity" Value="0.66" />
+            <Setter Property="Transitions"><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2" /></Transitions></Setter>
+          </Style>
+          <Style Selector="Button.line.now TextBlock"><Setter Property="Opacity" Value="1" /></Style>
+        </ItemsControl.Styles>
+      </ItemsControl>
+    </ScrollViewer>
+
+    <ScrollViewer Name="PlainScroll" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding IsPlain}">
+      <ItemsControl ItemsSource="{Binding Lines}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:LyricRow"><TextBlock Text="{Binding Text}" FontSize="20" LineHeight="34" MinHeight="34" TextWrapping="Wrap" /></DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+
+    <TextBlock Classes="note" Classes.alone="{Binding !Lines.Count}" Text="{Binding Note}" LineHeight="24" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left" Margin="0,8,0,0" VerticalAlignment="Top" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+  </Grid>
+</UserControl>

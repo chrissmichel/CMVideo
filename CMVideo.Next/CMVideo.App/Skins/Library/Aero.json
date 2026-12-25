@@ -3,8 +3,10 @@
   "name": "Aero",
   "author": "CMVideo",
   "font": "Segoe UI",
+  "fontWeight": 400,
   "goesWith": "Aero Orb",
   "corners": { "ButtonCorner": 3, "PanelCorner": 3 },
+  "numbers": { "TopBarHeight": 34, "SearchHeight": 26 },
   "brushes": {
     "WindowBackground": "#DCE8F5",
     "ToolbarBackground": ["0 #E6F0FB", "0.48 #D3E2F4", "0.5 #C6D9F0", "1 #DCE9F8"],
@@ -24,6 +26,7 @@
     "RowHover": ["0 #60E8F4FF", "1 #90C9E3FB"],
     "RowSelected": ["0 #DDEFFD", "1 #B4DAF9"],
     "RowSelectedBorder": "#5AA5DE",
+    "PlayingRow": "Transparent",
     "PlayingText": "#0B57B4",
     "ScrollThumb": "#8FA9C6",
 
@@ -42,6 +45,16 @@
     "SwitchOn": ["0 #5FB4F0", "1 #2477D4"],
     "SliderTrack": ["0 #93A9C4", "1 #D9E5F3"],
     "SliderFill": ["0 #8CD0FB", "0.5 #2F8FE0", "1 #1C6FC2"],
-    "SliderThumb": ["0 #FFFFFF", "0.5 #C3DCF6", "1 #6FA5DE"]
+    "SliderThumb": ["0 #FFFFFF", "0.5 #C3DCF6", "1 #6FA5DE"],
+    "SwitchThumb": ["0 #FFFFFF", "0.5 #C3DCF6", "1 #6FA5DE"],
+    "ChoiceOn": "#2477D4",
+    "ChoiceOnText": "#FFFFFF",
+
+    "GraphFar": "#C9DDF1",
+    "GraphQuiet": "#A9C8E8",
+    "GraphPlayed": "#5E9BD8",
+    "GraphInk": "#2477D4",
+    "NumberFace": "#14202E",
+    "NumberInk": "#FFFFFF"
   }
 }

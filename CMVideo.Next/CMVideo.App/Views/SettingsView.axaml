@@ -2,36 +2,94 @@
              xmlns:vm="using:CMVideo.App.ViewModels" xmlns:c="using:CMVideo.App.Controls" xmlns:s="using:CMVideo.App.Skinning" xmlns:p="using:CMVideo.App.Playback"
              x:Class="CMVideo.App.Views.SettingsView" x:DataType="vm:SettingsViewModel">
   <UserControl.Styles>
-    <Style Selector="StackPanel.section"><Setter Property="Spacing" Value="28" /></Style>
+    <Style Selector="StackPanel.section"><Setter Property="Spacing" Value="34" /></Style>
     <Style Selector="ListBox.cards ListBoxItem"><Setter Property="Padding" Value="8" /><Setter Property="Margin" Value="0,0,8,8" /></Style>
   </UserControl.Styles>
 
-  <Grid ColumnDefinitions="230,*">
-    <Border Background="{DynamicResource SidebarBackground}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,1,0">
-      <Grid RowDefinitions="Auto,*">
-        <TextBlock Classes="heading" Text="Settings" FontSize="21" FontWeight="SemiBold" Margin="26,24,20,14" />
-        <ListBox Name="SectionList" Grid.Row="1" ItemsSource="{Binding Sections}" SelectedItem="{Binding Section}" Padding="10,0">
-          <ListBox.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Margin="6,2" /></DataTemplate></ListBox.ItemTemplate>
+  <Grid ColumnDefinitions="216,*">
+    <Border Background="{DynamicResource SidebarBackground}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,1,0" Padding="8,8,12,8">
+      <Grid RowDefinitions="*,Auto">
+        <ListBox Name="SectionList" Classes="side" ItemsSource="{Binding Sections}" SelectedItem="{Binding Section}">
+          <ListBox.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Margin="12,6" /></DataTemplate></ListBox.ItemTemplate>
         </ListBox>
+        <Button Grid.Row="1" Classes="bare side on" Margin="0,8,0,0" Command="{Binding Main.ToggleSettingsCommand}" ToolTip.Tip="Close settings (Escape)">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Path Classes="line" Data="{StaticResource IconSliders}" Width="19" Height="19" />
+            <TextBlock Text="Settings" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
       </Grid>
     </Border>
 
-    <ScrollViewer Grid.Column="1" Background="{DynamicResource ContentBackground}" HorizontalScrollBarVisibility="Disabled">
-      <StackPanel MaxWidth="760" HorizontalAlignment="Left" Margin="44,24,44,44" Spacing="26">
-        <TextBlock Classes="heading" Text="{Binding Section}" FontSize="21" FontWeight="SemiBold" />
+    <ScrollViewer Name="Scroll" Grid.Column="1" Background="{DynamicResource ContentBackground}" HorizontalScrollBarVisibility="Disabled">
+      <Grid Margin="32,4,48,48"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="860" /></Grid.ColumnDefinitions>
+      <StackPanel Name="SectionPage" Spacing="24">
+        <TextBlock Classes="title" Text="{Binding Section}" FontSize="46" />
 
-        <StackPanel Classes="section" Width="660" IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=General}">
+        <StackPanel Classes="section" IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=General}">
           <c:SettingRow Title="Start on" Description="The page you see when the app opens.">
-            <ComboBox ItemsSource="{Binding StartPages}" SelectedItem="{Binding StartPage}" MinWidth="170" />
+            <ListBox Classes="choice" ItemsSource="{Binding StartPages}" SelectedItem="{Binding StartPage}" />
           </c:SettingRow>
           <c:SettingRow Title="Look up artists online" Description="Shows a biography and picture on Now Playing. This sends the artist's name to MusicBrainz, TheAudioDB and Wikipedia.">
             <ToggleButton Name="ArtistSwitch" Classes="switch" IsChecked="{Binding LookUpArtists}" />
           </c:SettingRow>
+          <c:SettingRow Title="Look up lyrics online" Description="Only for songs whose lyrics you open. This sends the title, artist, album and length to LRCLIB, and the title and artist to TheAudioDB.">
+            <ToggleButton Name="LyricsSwitch" Classes="switch" IsChecked="{Binding LookUpLyrics}" />
+          </c:SettingRow>
         </StackPanel>
 
-        <StackPanel Classes="section" Width="660" IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Appearance}">
+        <StackPanel Classes="section" IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Appearance}">
+          <StackPanel Classes="section" IsVisible="{Binding Main.Appearance.IsLive}">
+            <c:SettingRow Title="Color comes from" Description="The app takes its colors from the album that is playing, or keeps one color.">
+              <ListBox Classes="choice" ItemsSource="{Binding Main.Appearance.Sources}" SelectedItem="{Binding Main.Appearance.Source}" />
+            </c:SettingRow>
+            <c:SettingRow Title="Color" IsVisible="{Binding Main.Appearance.UsesOneColor}">
+              <ListBox Classes="choice" ItemsSource="{Binding Main.Appearance.OneColors}" SelectedItem="{Binding Main.Appearance.OneColor}" />
+            </c:SettingRow>
+            <StackPanel Spacing="12" IsVisible="{Binding Main.Appearance.UsesAlbum}">
+              <StackPanel IsVisible="{Binding Tiles.Count}">
+                <TextBlock Text="Your albums" FontSize="17" FontWeight="Bold" />
+                <TextBlock Classes="muted" Text="Choose one to play it and see its colors." LineHeight="22" Margin="0,4,0,12" />
+                <ItemsControl ItemsSource="{Binding Tiles}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="5" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:AlbumTile">
+                      <Button Classes="bare" Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).PlayTileCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Album.Album.Title}">
+                        <StackPanel>
+                          <c:Square><Image Source="{Binding Album.Cover}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" /></c:Square>
+                          <Grid ColumnDefinitions="5*,2*,2*,3*" Height="48">
+                            <Border Background="{Binding Colors[0]}" /><Border Grid.Column="1" Background="{Binding Colors[1]}" />
+                            <Border Grid.Column="2" Background="{Binding Colors[2]}" /><Border Grid.Column="3" Background="{Binding Colors[3]}" />
+                          </Grid>
+                        </StackPanel>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+            <c:SettingRow Title="Brightness">
+              <ListBox Classes="choice" ItemsSource="{Binding Main.Appearance.Brightnesses}" SelectedItem="{Binding Main.Appearance.Brightness}" />
+            </c:SettingRow>
+            <c:SettingRow Title="Color while browsing" Description="Soft keeps the library and settings pale. Now Playing and albums always use the full color." IsVisible="{Binding Main.Appearance.IsLight}">
+              <ListBox Classes="choice" ItemsSource="{Binding Main.Appearance.BrowsingStrengths}" SelectedItem="{Binding Main.Appearance.BrowsingStrength}" />
+            </c:SettingRow>
+          </StackPanel>
+          <c:SettingRow Title="Motion" Description="Calm keeps the color changes and leaves out the movement.">
+            <ListBox Classes="choice" ItemsSource="{Binding Main.Appearance.Movements}" SelectedItem="{Binding Main.Appearance.Movement}" />
+          </c:SettingRow>
+          <c:SettingRow Title="Zoom" Description="You can also hold Ctrl and turn the mouse wheel.">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <c:SeekBar Width="180" Height="24" Value="{Binding Main.ZoomSlider}" NumberText="{Binding Main.ZoomText}" DragCommand="{Binding Main.SetZoomSliderCommand}" />
+              <TextBlock Text="{Binding Main.ZoomText}" Width="44" VerticalAlignment="Center" />
+              <Button Classes="glossy" Content="Reset" Command="{Binding Main.ResetZoomCommand}" />
+            </StackPanel>
+          </c:SettingRow>
+          <c:SettingRow Title="Now Playing shows" Description="The song as a landscape, the album cover, or a visualization that moves with the music.">
+            <ComboBox ItemsSource="{Binding Main.NowPlaying.Backgrounds}" SelectedItem="{Binding Main.NowPlaying.Background}" MinWidth="170" />
+          </c:SettingRow>
           <StackPanel Spacing="10">
-            <TextBlock Text="Library skin" FontWeight="SemiBold" />
+            <TextBlock Text="Library skin" FontSize="17" FontWeight="Bold" />
             <ListBox Classes="cards" ItemsSource="{Binding Main.Skins.Library.Skins}" SelectedItem="{Binding Main.Skins.Library.Current}">
               <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
               <ListBox.ItemTemplate>
@@ -60,7 +118,7 @@
           </StackPanel>
 
           <StackPanel Spacing="10">
-            <TextBlock Text="Player skin" FontWeight="SemiBold" />
+            <TextBlock Text="Player skin" FontSize="17" FontWeight="Bold" />
             <ListBox Classes="cards" ItemsSource="{Binding Main.Skins.Player.Skins}" SelectedItem="{Binding Main.Skins.Player.Current}">
               <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
               <ListBox.ItemTemplate>
@@ -85,21 +143,11 @@
             <Button Classes="glossy" Content="Open my skins folder" Click="OpenSkinFolder_Click" HorizontalAlignment="Left" />
           </StackPanel>
 
-          <c:SettingRow Title="Zoom" Description="You can also hold Ctrl and turn the mouse wheel.">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <c:SeekBar Width="180" Height="24" Value="{Binding Main.ZoomSlider}" DragCommand="{Binding Main.SetZoomSliderCommand}" />
-              <TextBlock Text="{Binding Main.ZoomText}" Width="44" VerticalAlignment="Center" />
-              <Button Classes="glossy" Content="Reset" Command="{Binding Main.ResetZoomCommand}" />
-            </StackPanel>
-          </c:SettingRow>
-          <c:SettingRow Title="Now Playing background" Description="The album cover, or a visualization that moves with the music.">
-            <ComboBox ItemsSource="{Binding Main.NowPlaying.Backgrounds}" SelectedItem="{Binding Main.NowPlaying.Background}" MinWidth="170" />
-          </c:SettingRow>
         </StackPanel>
 
-        <StackPanel Classes="section" Width="660" IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Library}">
+        <StackPanel Classes="section" IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Library}">
           <StackPanel Spacing="10">
-            <TextBlock Text="Folders" FontWeight="SemiBold" />
+            <TextBlock Text="Folders" FontSize="17" FontWeight="Bold" />
             <TextBlock Classes="muted" Text="Music and videos in these folders appear in the app. Removing a folder here never deletes any files." TextWrapping="Wrap" />
             <ItemsControl ItemsSource="{Binding Folders}">
               <ItemsControl.ItemTemplate>
@@ -121,7 +169,7 @@
           </c:SettingRow>
         </StackPanel>
 
-        <StackPanel Classes="section" Width="660" IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Sound}">
+        <StackPanel Classes="section" IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Sound}">
           <c:SettingRow Title="Play music through" Description="Changes right away, even in the middle of a song. Videos use the Windows default.">
             <ComboBox Name="OutputBox" ItemsSource="{Binding Outputs}" SelectedItem="{Binding Output}" Width="280">
               <ComboBox.ItemTemplate><DataTemplate x:DataType="p:OutputDevice"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
@@ -132,7 +180,7 @@
           </c:SettingRow>
         </StackPanel>
 
-        <ItemsControl Width="660" ItemsSource="{Binding Shortcuts}" IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shortcuts}">
+        <ItemsControl ItemsSource="{Binding Shortcuts}" IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shortcuts}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:Shortcut">
               <Border BorderBrush="{DynamicResource DividerLine}" BorderThickness="0,0,0,1" Padding="0,10">
@@ -142,15 +190,16 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <StackPanel Classes="section" Width="660" IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=About}">
+        <StackPanel Classes="section" IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=About}">
           <StackPanel Spacing="6">
-            <TextBlock Text="CMVideo" FontSize="17" FontWeight="SemiBold" />
+            <TextBlock Text="CMVideo" FontSize="17" FontWeight="Bold" />
             <TextBlock Classes="muted" Text="{Binding Version}" />
           </StackPanel>
           <TextBlock TextWrapping="Wrap" LineHeight="24" Text="Free software under the GNU General Public License, version 3." />
-          <TextBlock TextWrapping="Wrap" LineHeight="24" Text="Artist information comes from MusicBrainz, TheAudioDB and Wikipedia. Video is played by LibVLC, sound by NAudio, and the window is drawn with Avalonia." />
+          <TextBlock TextWrapping="Wrap" LineHeight="24" Text="Artist information comes from MusicBrainz, TheAudioDB and Wikipedia, lyrics from LRCLIB and TheAudioDB. Video is played by LibVLC, sound by NAudio, and the window is drawn with Avalonia. The typeface is Zen Kaku Gothic New, under the SIL Open Font License." />
         </StackPanel>
       </StackPanel>
+      </Grid>
     </ScrollViewer>
   </Grid>
 </UserControl>

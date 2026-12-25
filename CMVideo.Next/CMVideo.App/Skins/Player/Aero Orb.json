@@ -9,6 +9,7 @@
     "PlayerBarBackground": ["0 #F2F7FD", "0.45 #DCE8F6", "0.47 #CBDCF0", "1 #E2EDF9"],
     "BorderColor": "#9DB6D3",
     "Highlight": "#D0FFFFFF",
+    "PanelBackground": "#F4F9FE",
     "TextColor": "#14202E",
     "TextMuted": "#5B6B7F",
     "ErrorText": "#B3261E",
@@ -24,6 +25,10 @@
     "OrbGlyph": "#FFFFFF",
     "SliderTrack": ["0 #93A9C4", "1 #D9E5F3"],
     "SliderFill": ["0 #8CD0FB", "0.5 #2F8FE0", "1 #1C6FC2"],
-    "SliderThumb": ["0 #FFFFFF", "0.5 #C3DCF6", "1 #6FA5DE"]
+    "SliderThumb": ["0 #FFFFFF", "0.5 #C3DCF6", "1 #6FA5DE"],
+    "GraphQuiet": "#A9C8E8",
+    "GraphPlayed": "#2F8FE0",
+    "NumberFace": "#14202E",
+    "NumberInk": "#FFFFFF"
   }
 }

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using CMVideo.App.ViewModels;
 
 namespace CMVideo.App.Views;
@@ -19,7 +20,7 @@ public sealed partial class LibraryView : UserControl
         Zoom.Stepped += () =>
         {
             // The sidebar grows more slowly than the rest, leaving the room to the music.
-            Columns.ColumnDefinitions[0].Width = new GridLength(Math.Clamp(300 / Zoom.Current, 160, 230));
+            Columns.ColumnDefinitions[0].Width = new GridLength(Math.Clamp(290 / Zoom.Current, 160, 216));
             KeepAnchorInPlace();
         };
         Zoom.Settled += () => _anchor = null;
@@ -48,6 +49,14 @@ public sealed partial class LibraryView : UserControl
         double wanted = Zoom.TranslatePoint(anchor.Place, AlbumList)?.Y ?? 0;
         double actual = (container.TranslatePoint(default, AlbumList)?.Y ?? 0) + anchor.Fraction * container.Bounds.Height;
         scroll.Offset = new Vector(scroll.Offset.X, Math.Max(0, scroll.Offset.Y + actual - wanted));
+    }
+
+    /// <summary>The cover of this album, if it is on screen now.</summary>
+    public Control? FindCover(AlbumRow album) => AlbumList.ContainerFromItem(album)?.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Classes.Contains("cover"));
+
+    private async void Cover_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: AlbumRow album } cover && TopLevel.GetTopLevel(this) is MainWindow window) await window.OpenAlbumAsync(album, cover);
     }
 
     private async void AddFolder_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

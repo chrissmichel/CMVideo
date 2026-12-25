@@ -1,6 +1,7 @@
-using System.Net;
 using System.Text.Json;
 using CMVideo.Core.Library;
+using CMVideo.Core.Web;
+using static CMVideo.Core.Web.WebJson;
 
 namespace CMVideo.Core.Artists;
 
@@ -14,7 +15,7 @@ public sealed record ArtistPage(string Name, string? Biography, string? ImageUrl
 /// </summary>
 public sealed class ArtistInfoService(HttpClient http, AppDatabase database, TimeSpan? retryDelay = null)
 {
-    private const string AudioDbKey = "123"; // TheAudioDB's published free key
+    internal const string AudioDbKey = "123"; // TheAudioDB's published free key
     private static readonly TimeSpan FoundLifetime = TimeSpan.FromDays(90);
     private static readonly TimeSpan NotFoundLifetime = TimeSpan.FromDays(7);
 
@@ -44,7 +45,7 @@ public sealed class ArtistInfoService(HttpClient http, AppDatabase database, Tim
             database.SaveArtist(page, DateTimeOffset.UtcNow);
             return page;
         }
-        catch (Exception e) when (e is HttpRequestException or JsonException || (e is TaskCanceledException && !cancel.IsCancellationRequested))
+        catch (Exception e) when (IsUnreachable(e, cancel))
         {
             return saved?.Page;
         }
@@ -119,30 +120,5 @@ public sealed class ArtistInfoService(HttpClient http, AppDatabase database, Tim
         return null;
     }
 
-    /// <summary>Null means "no such page". MusicBrainz is often briefly busy, so 429 and 5xx are retried.</summary>
-    private async Task<JsonDocument?> GetJsonAsync(string url, CancellationToken cancel)
-    {
-        const int attempts = 5;
-        for (int attempt = 1; ; attempt++)
-        {
-            using var response = await http.GetAsync(url, cancel);
-            if (response.StatusCode == HttpStatusCode.NotFound)
-                return null;
-
-            bool busy = response.StatusCode == HttpStatusCode.TooManyRequests || (int)response.StatusCode >= 500;
-            if (busy && attempt < attempts)
-            {
-                await Task.Delay(_retryDelay * attempt, cancel);
-                continue;
-            }
-
-            response.EnsureSuccessStatusCode();
-            return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancel), cancellationToken: cancel);
-        }
-    }
-
-    private static string? Text(JsonElement element, string property) =>
-        element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(value.GetString())
-            ? value.GetString()!.Trim()
-            : null;
+    private Task<JsonDocument?> GetJsonAsync(string url, CancellationToken cancel) => WebJson.GetAsync(http, url, _retryDelay, cancel);
 }

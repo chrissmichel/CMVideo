@@ -11,6 +11,7 @@ namespace CMVideo.App.Skinning;
 ///   "#336699"                                       one color
 ///   ["0 #FFFFFF", "1 #C0D0E0"]                      a top-to-bottom gradient
 ///   { "angle": 120, "stops": ["0 #FFF", "1 #CCC"] } a gradient at an angle (180 = downward)
+///   "@ground"                                       a live color, which follows the album (see ColorSet)
 /// </summary>
 public sealed class Skin
 {
@@ -28,11 +29,14 @@ public sealed class Skin
     /// <summary>Player skins: which arrangement of controls to use. See PlayerBar.</summary>
     public string Layout { get; init; } = "Orb";
 
+    /// <summary>Whether any color follows the album that is playing.</summary>
+    public bool IsLive => _resources.Values.Any(v => v is LiveColor);
+
     /// <summary>Every color, corner and size in the skin, by the name the views use.</summary>
     public IReadOnlyDictionary<string, object> Resources => _resources;
 
     /// <summary>One entry by name, for the small pictures on the settings page. Null when the skin leaves it out.</summary>
-    public IBrush? this[string key] => _resources.GetValueOrDefault(key) as IBrush;
+    public IBrush? this[string key] => Resolve(_resources.GetValueOrDefault(key)) as IBrush;
 
     public override string ToString() => Name;
 
@@ -40,8 +44,8 @@ public sealed class Skin
     public ResourceDictionary ToDictionary(Skin fallback)
     {
         var result = new ResourceDictionary();
-        foreach (var (key, value) in fallback._resources) result[key] = value;
-        foreach (var (key, value) in _resources) result[key] = value;
+        foreach (var (key, value) in fallback._resources) result[key] = Resolve(value);
+        foreach (var (key, value) in _resources) result[key] = Resolve(value);
         return result;
     }
 
@@ -61,6 +65,7 @@ public sealed class Skin
             Layout = Text("layout") ?? "Orb"
         };
         if (Text("font") is { } font) skin._resources["SkinFont"] = new FontFamily(font);
+        if (root.TryGetProperty("fontWeight", out var weight)) skin._resources["SkinFontWeight"] = (FontWeight)weight.GetInt32();
         skin.Read(root, "brushes", ParseBrush);
         skin.Read(root, "corners", v => new CornerRadius(v.GetDouble()));
         skin.Read(root, "numbers", v => v.GetDouble());
@@ -74,8 +79,15 @@ public sealed class Skin
             _resources[item.Name] = parse(item.Value);
     }
 
-    private static IBrush ParseBrush(JsonElement value) => value.ValueKind switch
+    /// <summary>Stands for a live color until the skin is shown: the brushes themselves belong to the window's thread.</summary>
+    private sealed record LiveColor(string Name);
+
+    private static object? Resolve(object? value) => value is LiveColor live ? LiveColors.Brush(live.Name) : value;
+
+    private static object ParseBrush(JsonElement value) => value.ValueKind switch
     {
+        JsonValueKind.String when value.GetString() is ['@', .. var name] =>
+            ColorSet.Names.Contains(name) ? new LiveColor(name) : throw new FormatException($"There is no color named \"@{name}\"."),
         JsonValueKind.String => new SolidColorBrush(Color.Parse(value.GetString()!)).ToImmutable(),
         JsonValueKind.Array => Gradient(180, value),
         JsonValueKind.Object => Gradient(value.GetProperty("angle").GetDouble(), value.GetProperty("stops")),

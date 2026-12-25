@@ -66,6 +66,13 @@ public sealed class TestWindow : IDisposable
     public AppServices Services => _services;
     public PlayerBar Bar => Window.GetVisualDescendants().OfType<PlayerBar>().Single();
 
+    /// <summary>Waits for something that happens in the background, but not forever.</summary>
+    public async Task Until(Func<bool> done, string what)
+    {
+        for (int i = 0; i < 150 && !done(); i++) await Settle(1);
+        if (!done()) throw new TimeoutException($"This never happened: {what}");
+    }
+
     public static Task Run(Func<TestWindow, Task> test, FakeWebHandler? web = null) => Session.Value.Dispatch(async () =>
     {
         using var window = new TestWindow(web ?? new FakeWebHandler());
@@ -90,6 +97,21 @@ public sealed class TestWindow : IDisposable
     {
         _services.Skins.Library.Select(library);
         _services.Skins.Player.Select(player);
+    }
+
+    /// <summary>The control with this name on the page being shown.</summary>
+    public T Named<T>(string name) where T : Control =>
+        Window.GetVisualDescendants().OfType<T>().First(c => c.Name == name && c.IsEffectivelyVisible);
+
+    public Point Middle(Control c) => c.TranslatePoint(new Point(c.Bounds.Width / 2, c.Bounds.Height / 2), Window)!.Value;
+
+    public void Click(Point at, int times = 1)
+    {
+        for (int i = 0; i < times; i++)
+        {
+            Window.MouseDown(at, Avalonia.Input.MouseButton.Left);
+            Window.MouseUp(at, Avalonia.Input.MouseButton.Left);
+        }
     }
 
     public Point Find(string text)

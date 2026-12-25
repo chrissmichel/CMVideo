@@ -3,40 +3,46 @@
         x:Class="CMVideo.App.Views.MainWindow" x:DataType="vm:MainViewModel"
         Title="CMVideo" Width="1280" Height="800" MinWidth="860" MinHeight="520"
         WindowStartupLocation="CenterScreen" WindowDecorations="BorderOnly" ExtendClientAreaToDecorationsHint="True">
-  <Grid RowDefinitions="Auto,*,Auto">
+  <Panel>
+    <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding !IsAlbum}">
 
-    <!-- One slim bar holds everything. Empty parts of it move the window. -->
-    <Border Name="TopBar" Background="{DynamicResource ToolbarBackground}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
-      <Grid ColumnDefinitions="Auto,*,Auto,Auto" Height="34">
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="8,0">
-          <RadioButton Classes="tab" Content="Music" IsChecked="{Binding IsMusic}" />
-          <RadioButton Classes="tab" Content="Now Playing" IsChecked="{Binding IsNowPlaying}" />
-          <RadioButton Classes="tab" Content="Videos" IsChecked="{Binding IsVideos}" />
-        </StackPanel>
-        <TextBlock Grid.Column="1" Classes="muted" Text="Checking for new files..." FontSize="13" Margin="12,0" HorizontalAlignment="Right" VerticalAlignment="Center"
-                   TextTrimming="CharacterEllipsis" IsVisible="{Binding IsScanning}" IsHitTestVisible="False" />
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <TextBox Classes="slim" Width="200" PlaceholderText="Search music" Text="{Binding Library.SearchText}" IsVisible="{Binding IsMusic}" />
-          <Button Name="SettingsButton" Classes="flat" Classes.on="{Binding IsSettings}" Command="{Binding ToggleSettingsCommand}" ToolTip.Tip="Settings (Ctrl+,)">
-            <Path Classes="glyph" Data="{StaticResource IconSettings}" />
-          </Button>
-        </StackPanel>
-        <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="8,0,0,0">
-          <Button Classes="flat caption" Click="Minimize_Click" ToolTip.Tip="Minimize"><Path Classes="glyph" Data="{StaticResource IconMinimize}" /></Button>
-          <Button Classes="flat caption" Click="Maximize_Click" ToolTip.Tip="Maximize or restore"><Path Classes="glyph" Data="{StaticResource IconMaximize}" /></Button>
-          <Button Classes="flat caption close" Click="Close_Click" ToolTip.Tip="Close"><Path Classes="glyph" Data="{StaticResource IconClose}" /></Button>
-        </StackPanel>
-      </Grid>
-    </Border>
+      <!-- One slim bar holds everything. Empty parts of it move the window. -->
+      <Border Name="TopBar" Background="{DynamicResource ToolbarBackground}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+        <Panel Height="{DynamicResource TopBarHeight}">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0">
+            <RadioButton Classes="tab" Content="Music" IsChecked="{Binding IsMusic}" />
+            <RadioButton Classes="tab" Content="Now Playing" IsChecked="{Binding IsNowPlaying}" />
+            <RadioButton Classes="tab" Content="Videos" IsChecked="{Binding IsVideos}" />
+          </StackPanel>
+          <TextBox Name="SearchBox" Classes="slim" Width="440" PlaceholderText="Search songs, albums and artists" Text="{Binding SearchText}" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBox.InnerLeftContent><Path Classes="line" Data="{StaticResource IconSearch}" Width="17" Height="17" Margin="2,0,10,0" /></TextBox.InnerLeftContent>
+          </TextBox>
+          <TextBlock Name="ScanNote" Classes="muted" Text="Checking for new files..." FontSize="13" Margin="0,0,148,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+                     IsVisible="{Binding IsScanning}" IsHitTestVisible="False" />
+        </Panel>
+      </Border>
 
-    <!-- Pages stay loaded and are only hidden, so switching tabs is instant. -->
-    <Panel Grid.Row="1">
-      <v:LibraryView DataContext="{Binding Library}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsMusic}" />
-      <v:NowPlayingView DataContext="{Binding NowPlaying}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsNowPlaying}" />
-      <v:VideosView IsVisible="{Binding IsVideos}" />
-      <v:SettingsView DataContext="{Binding Settings}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsSettings}" />
-    </Panel>
+      <!-- Pages stay loaded and are only hidden, so switching tabs is instant. -->
+      <Panel Name="Pages" Grid.Row="1">
+        <v:LibraryView Name="LibraryPage" DataContext="{Binding Library}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsMusic}" />
+        <v:LandscapeView Name="LandscapePage" DataContext="{Binding NowPlaying}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowsLandscape}" />
+        <v:NowPlayingView DataContext="{Binding NowPlaying}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowsOtherNowPlaying}" />
+        <v:VideosView IsVisible="{Binding IsVideos}" />
+        <v:SettingsView DataContext="{Binding Settings}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsSettings}" />
+      </Panel>
 
-    <v:PlayerBar Name="PlayerBar" Grid.Row="2" DataContext="{Binding Player}" />
-  </Grid>
+      <v:PlayerBar Name="PlayerBar" Grid.Row="2" DataContext="{Binding Player}" />
+    </Grid>
+
+    <v:AlbumView Name="AlbumPage" DataContext="{Binding AlbumPage}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsAlbum}" />
+
+    <StackPanel Name="WindowButtons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+      <Button Classes="flat caption" Click="Minimize_Click" ToolTip.Tip="Minimize"><Path Classes="glyph" Data="{StaticResource IconMinimize}" /></Button>
+      <Button Classes="flat caption" Click="Maximize_Click" ToolTip.Tip="Maximize or restore"><Path Classes="glyph" Data="{StaticResource IconMaximize}" /></Button>
+      <Button Classes="flat caption close" Click="Close_Click" ToolTip.Tip="Close"><Path Classes="glyph" Data="{StaticResource IconClose}" /></Button>
+    </StackPanel>
+
+    <!-- The cover on its way between a page and the album it opens. -->
+    <Canvas IsHitTestVisible="False"><Image Name="Flyer" Stretch="UniformToFill" IsVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality" /></Canvas>
+  </Panel>
 </Window>

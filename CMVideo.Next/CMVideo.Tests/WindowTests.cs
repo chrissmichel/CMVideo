@@ -29,7 +29,7 @@ public class WindowTests
         Assert.Equal("Night Drive", Assert.Single(library.Albums).Album.Title);
         library.SelectedSidebarItem = library.Sidebar.Single(i => i.Label == "佐井好子");
         Assert.Empty(library.Albums);
-        Assert.Equal("Nothing matches your search.", library.StatusText);
+        Assert.Equal("Nothing matches that search.", library.StatusText);
         library.SearchText = "";
         Assert.Equal("密航", Assert.Single(library.Albums).Album.Title);
         return Task.CompletedTask;
@@ -38,12 +38,7 @@ public class WindowTests
     [Fact]
     public Task Double_clicking_a_song_plays_it_and_ctrl_right_plays_the_next() => TestWindow.Run(async w =>
     {
-        var point = w.Find("Neon");
-        for (int i = 0; i < 2; i++)
-        {
-            w.Window.MouseDown(point, MouseButton.Left);
-            w.Window.MouseUp(point, MouseButton.Left);
-        }
+        w.Click(w.Find("Neon"), times: 2);
         await w.Settle();
         Assert.Equal("Neon", w.Main.Player.Title);
         Assert.True(w.Main.Library.Albums.SelectMany(a => a.Tracks).Single(t => t.IsCurrent).Track.Title == "Neon");

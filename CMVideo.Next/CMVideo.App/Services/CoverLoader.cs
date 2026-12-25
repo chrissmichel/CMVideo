@@ -24,8 +24,7 @@ public sealed class CoverLoader(string cacheFolder)
             var bitmap = Decode(track, ThumbnailWidth);
             if (bitmap is not null)
             {
-                Directory.CreateDirectory(cacheFolder);
-                bitmap.Save(cached, PngBitmapEncoderOptions.Default);
+                Save(bitmap, cached);
             }
             return bitmap;
         }
@@ -40,6 +39,22 @@ public sealed class CoverLoader(string cacheFolder)
             _slots.Release();
         }
     });
+
+    /// <summary>The same cover may be wanted twice at once, so the file only gets its name when it is complete.</summary>
+    private static void Save(Bitmap bitmap, string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        string unfinished = $"{path}.{Guid.NewGuid():N}";
+        try
+        {
+            bitmap.Save(unfinished, PngBitmapEncoderOptions.Default);
+            File.Move(unfinished, path, overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            File.Delete(unfinished); // someone else is reading the finished one: nothing is lost
+        }
+    }
 
     public Task<Bitmap?> LoadLargeAsync(Track track) => Task.Run(() =>
     {

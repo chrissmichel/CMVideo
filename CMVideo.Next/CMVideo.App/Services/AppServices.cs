@@ -2,6 +2,7 @@ using CMVideo.App.Playback;
 using CMVideo.App.Skinning;
 using CMVideo.Core.Artists;
 using CMVideo.Core.Library;
+using CMVideo.Core.Lyrics;
 
 namespace CMVideo.App.Services;
 
@@ -21,8 +22,11 @@ public sealed class AppServices : IDisposable
         Database = new AppDatabase(Path.Combine(dataFolder, "library.db"));
         Scanner = new LibraryScanner(Database);
         Covers = new CoverLoader(Path.Combine(dataFolder, "Covers"));
+        CoverColors = new CoverColorService(Covers);
+        Loudness = new LoudnessService(Database);
         Http = http ?? CreateHttpClient();
         Artists = new ArtistInfoService(Http, Database);
+        Lyrics = new LyricsService(Http, Database);
 
         Audio.UseDevice(Settings.OutputDevice);
 
@@ -32,6 +36,7 @@ public sealed class AppServices : IDisposable
         Skins = new SkinManager(Path.Combine(AppContext.BaseDirectory, "Skins"), userSkins);
         Skins.Library.Select(Settings.Skin);
         Skins.Player.Select(Settings.PlayerSkin ?? Skins.Library.Current?.GoesWith);
+        Appearance = new Appearance(Settings, Skins.Library);
     }
 
     public static string DefaultDataFolder => Path.Combine(
@@ -41,9 +46,13 @@ public sealed class AppServices : IDisposable
     public AppDatabase Database { get; }
     public LibraryScanner Scanner { get; }
     public CoverLoader Covers { get; }
+    public CoverColorService CoverColors { get; }
+    public LoudnessService Loudness { get; }
     public HttpClient Http { get; }
     public ArtistInfoService Artists { get; }
+    public LyricsService Lyrics { get; }
     public SkinManager Skins { get; }
+    public Appearance Appearance { get; }
     public string UserSkinFolder { get; }
     public AudioPlayer Audio { get; } = new();
     public VideoPlayer Video { get; } = new();
@@ -67,6 +76,7 @@ public sealed class AppServices : IDisposable
     {
         Audio.Dispose();
         Video.Dispose();
+        Loudness.Dispose();
         Skins.Dispose();
         Http.Dispose();
     }

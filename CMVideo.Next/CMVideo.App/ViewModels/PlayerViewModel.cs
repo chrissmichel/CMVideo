@@ -1,5 +1,6 @@
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using CMVideo.App.Controls;
 using CMVideo.App.Playback;
 using CMVideo.App.Services;
 using CMVideo.Core.Library;
@@ -23,9 +24,16 @@ public sealed partial class PlayerViewModel : ObservableObject
     [ObservableProperty] private Bitmap? _cover;
     [ObservableProperty] private bool _isPlaying;
     [ObservableProperty] private bool _hasMedia;
-    [ObservableProperty] private double _positionSeconds;
-    [ObservableProperty] private double _durationSeconds;
-    [ObservableProperty] private string _timeText = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(PositionText), nameof(PositionOfDuration))] private double _positionSeconds;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(DurationText), nameof(PositionOfDuration))] private double _durationSeconds;
+    [ObservableProperty] private double[]? _heights;
+    [ObservableProperty] private bool _isSlim;
+    [ObservableProperty] private bool _hasTrack;
+
+    /// <summary>While the user drags through the song: where they are. The song itself plays on.</summary>
+    [ObservableProperty] private double _previewSeconds;
+    [ObservableProperty] private bool _isSeeking;
+    [ObservableProperty] private string _timesText = "";
     [ObservableProperty] private double _volume;
     [ObservableProperty] private string? _error;
 
@@ -46,6 +54,9 @@ public sealed partial class PlayerViewModel : ObservableObject
 
     public PlayQueue Queue { get; } = new();
     public Track? CurrentTrack { get; private set; }
+    public string PositionText => TimeText.Format(PositionSeconds);
+    public string DurationText => TimeText.Format(DurationSeconds);
+    public string PositionOfDuration => HasMedia ? $"{PositionText} of {DurationText}" : "";
     public string NowPlayingText => CurrentTrack is { } track ? $"{track.Artist} - {track.Title}" : Title;
 
     /// <summary>Raised when a different song (or none) becomes the current one.</summary>
@@ -89,6 +100,9 @@ public sealed partial class PlayerViewModel : ObservableObject
 
     [RelayCommand]
     private void SetVolume(double volume) => Volume = volume;
+
+    [RelayCommand]
+    private void Preview(double seconds) => PreviewSeconds = seconds;
 
     [RelayCommand]
     private void SeekTo(double seconds)
@@ -161,17 +175,18 @@ public sealed partial class PlayerViewModel : ObservableObject
         {
             _services.Audio.Stop();
             _clock.Stop();
-            (HasMedia, IsPlaying, Title, Subtitle, Cover, TimeText) = (false, false, "", "", null, "");
+            (HasMedia, IsPlaying, Title, Subtitle, Cover, TimesText) = (false, false, "", "", null, "");
             PositionSeconds = DurationSeconds = 0;
             SetCurrentTrack(null);
             return;
         }
 
-        Begin(_services.Audio, track.Title, $"{track.Artist}  ·  {track.Album}");
+        Begin(_services.Audio, track.Title, track.Artist);
         DurationSeconds = track.Duration.TotalSeconds;
         _services.Audio.Play(track.Path);
         SetCurrentTrack(track);
         _ = ShowCoverAsync(track);
+        _ = ShowGraphAsync(track);
     }
 
     private void Begin(ITransport transport, string title, string subtitle)
@@ -188,9 +203,20 @@ public sealed partial class PlayerViewModel : ObservableObject
         if (CurrentTrack == track) Cover = cover; // the song may have changed meanwhile
     }
 
+    private async Task ShowGraphAsync(Track track)
+    {
+        var found = _services.Loudness.GetAsync(track);
+        // Usually known already: one song's shape turns straight into the next. If not, go flat meanwhile.
+        if (await Task.WhenAny(found, Task.Delay(150)) != found && CurrentTrack == track) Heights = null;
+        var loudness = await found;
+        if (CurrentTrack == track) Heights = loudness?.Heights;
+    }
+
     private void SetCurrentTrack(Track? track)
     {
         CurrentTrack = track;
+        HasTrack = track is not null;
+        if (track is null) Heights = null;
         OnPropertyChanged(nameof(NowPlayingText));
         CurrentTrackChanged?.Invoke();
     }
@@ -207,12 +233,6 @@ public sealed partial class PlayerViewModel : ObservableObject
         IsPlaying = _active.IsPlaying;
         if (_active.Duration > TimeSpan.Zero) DurationSeconds = _active.Duration.TotalSeconds;
         PositionSeconds = _active.Position.TotalSeconds;
-        TimeText = $"{Format(PositionSeconds)} / {Format(DurationSeconds)}";
-    }
-
-    public static string Format(double seconds)
-    {
-        var time = TimeSpan.FromSeconds(Math.Max(0, seconds));
-        return time.TotalHours >= 1 ? time.ToString(@"h\:mm\:ss") : time.ToString(@"m\:ss");
+        TimesText = $"{PositionText} / {DurationText}";
     }
 }

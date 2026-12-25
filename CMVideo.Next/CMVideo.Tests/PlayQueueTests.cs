@@ -72,4 +72,17 @@ public class PlayQueueTests
         Assert.Null(queue.TrackEnded());
         Assert.Equal(-1, queue.CurrentIndex);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Upcoming_tells_what_really_plays_next(bool shuffle)
+    {
+        var queue = new PlayQueue(new Random(3)) { Shuffle = shuffle };
+        Assert.Empty(queue.Upcoming(5));
+        queue.Load(Songs(8), 2);
+        var promised = queue.Upcoming(3).Select(t => t.Title).ToList();
+        Assert.Equal(3, promised.Count);
+        Assert.Equal(promised, Enumerable.Range(0, 3).Select(_ => queue.Next()!.Title).ToList());
+    }
 }

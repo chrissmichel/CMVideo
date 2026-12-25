@@ -1,5 +1,3 @@
-using Avalonia;
-using Avalonia.Styling;
 using Avalonia.Threading;
 
 namespace CMVideo.App.Skinning;
@@ -15,13 +13,8 @@ public sealed class SkinManager : IDisposable
 
     public SkinManager(params string[] skinFolders)
     {
-        Library = new SkinPart("Library", "Aero", skinFolders);
-        Player = new SkinPart("Player", "Aero Orb", skinFolders);
-        Library.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(SkinPart.Current) && Library.Current is { } skin && Application.Current is { } app)
-                app.RequestedThemeVariant = skin.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
-        };
+        Library = new SkinPart("Library", "Album", skinFolders);
+        Player = new SkinPart("Player", "Album Wave", skinFolders);
 
         foreach (string folder in skinFolders.Where(Directory.Exists))
         {

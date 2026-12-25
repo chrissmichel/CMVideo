@@ -12,4 +12,15 @@
   <StreamGeometry x:Key="IconClose">M 1,0 L 5,4 L 9,0 L 10,1 L 6,5 L 10,9 L 9,10 L 5,6 L 1,10 L 0,9 L 4,5 L 0,1 Z</StreamGeometry>
   <StreamGeometry x:Key="IconNote">M 6,0 L 16,-2 V 11 A 3,2.4 0 1 1 14,8.8 V 2.6 L 8,3.8 V 13 A 3,2.4 0 1 1 6,10.8 Z</StreamGeometry>
   <StreamGeometry x:Key="IconSettings">F0 M 6.40,2.63 L 6.71,0.51 L 9.29,0.51 L 9.60,2.63 L 10.66,3.07 L 12.39,1.79 L 14.21,3.61 L 12.93,5.34 L 13.37,6.40 L 15.49,6.71 L 15.49,9.29 L 13.37,9.60 L 12.93,10.66 L 14.21,12.39 L 12.39,14.21 L 10.66,12.93 L 9.60,13.37 L 9.29,15.49 L 6.71,15.49 L 6.40,13.37 L 5.34,12.93 L 3.61,14.21 L 1.79,12.39 L 3.07,10.66 L 2.63,9.60 L 0.51,9.29 L 0.51,6.71 L 2.63,6.40 L 3.07,5.34 L 1.79,3.61 L 3.61,1.79 L 5.34,3.07 Z M 8,5.4 A 2.6,2.6 0 1 0 8,10.6 A 2.6,2.6 0 1 0 8,5.4 Z</StreamGeometry>
+
+  <!-- Drawn as lines (Path.line), 20 units across unless noted -->
+  <StreamGeometry x:Key="IconSliders">M 3.2,5.5 H 10.5 M 14.9,5.5 H 16 M 3.2,13.5 H 4.1 M 8.5,13.5 H 16 M 10.6,5.5 A 2.1,2.1 0 1 0 14.8,5.5 A 2.1,2.1 0 1 0 10.6,5.5 M 4.2,13.5 A 2.1,2.1 0 1 0 8.4,13.5 A 2.1,2.1 0 1 0 4.2,13.5</StreamGeometry>
+  <StreamGeometry x:Key="IconSearch">M 3.4,7.7 A 4.3,4.3 0 1 0 12,7.7 A 4.3,4.3 0 1 0 3.4,7.7 M 10.9,10.9 L 14.3,14.3</StreamGeometry>
+  <StreamGeometry x:Key="IconBack">M 13.2,4.4 L 6.8,10.8 L 13.2,17.2</StreamGeometry>
+
+  <!-- Transport for the flat looks, in a 22 unit square -->
+  <StreamGeometry x:Key="IconFlatPlay">M 7,4.6 L 18,11 L 7,17.4 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconFlatPause">M 6.2,4.6 H 9.6 V 17.4 H 6.2 Z M 12.4,4.6 H 15.8 V 17.4 H 12.4 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconFlatPrevious">M 17,5.2 V 16.8 L 8.3,11 Z M 5,5.2 H 7 V 16.8 H 5 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconFlatNext">M 5,5.2 V 16.8 L 13.7,11 Z M 15,5.2 H 17 V 16.8 H 15 Z</StreamGeometry>
 </ResourceDictionary>

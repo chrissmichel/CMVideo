@@ -12,8 +12,8 @@ public class SkinTests
     private static readonly Avalonia.Rect Library = new(0, 90, 1280, 590), Player = new(0, 745, 1280, 50);
 
     [Theory]
-    [InlineData("Library", "Aero")]
-    [InlineData("Player", "Aero Orb")]
+    [InlineData("Library", "Album")]
+    [InlineData("Player", "Album Wave")]
     public void Skins_of_a_part_define_the_same_things(string part, string reference)
     {
         var skins = Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "Skins", part), "*.json").Select(Skin.Load).ToList();
@@ -49,6 +49,7 @@ public class SkinTests
     });
 
     [Theory]
+    [InlineData("Album Wave")]
     [InlineData("Aero Orb")]
     [InlineData("Slate Strip")]
     public Task Playing_a_song_with_a_cover_keeps_the_bar_the_same_size(string skin) => TestWindow.Run(async w =>
@@ -83,6 +84,8 @@ public class SkinTests
     [Fact]
     public Task Text_stays_readable_under_the_pointer_in_aero() => TestWindow.Run(async w =>
     {
+        w.UseSkins("Aero", "Aero Orb");
+        await w.Settle(3);
         w.Window.MouseMove(w.Find("Second Song"));
         await w.Settle(4);
         string shot = w.Screenshot("hover-aero");

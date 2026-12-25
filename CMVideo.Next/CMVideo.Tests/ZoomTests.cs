@@ -101,6 +101,6 @@ public class ZoomTests
         w.Window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
         await w.Settle(2);
         var selected = w.Window.GetVisualDescendants().OfType<ListBox>().Select(l => l.SelectedItem).OfType<App.ViewModels.TrackRow>().Single();
-        Assert.Equal("人のいない島", selected.Track.Title); // three rows, so right of song 1 is song 4
+        Assert.Equal("人のいない島", selected.Track.Title); // five songs make columns of three, so right of song 1 is song 4
     });
 }

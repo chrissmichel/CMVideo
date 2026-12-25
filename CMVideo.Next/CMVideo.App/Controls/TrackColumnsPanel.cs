@@ -11,9 +11,9 @@ namespace CMVideo.App.Controls;
 /// </summary>
 public sealed class TrackColumnsPanel : Panel, INavigableContainer
 {
-    private const double MinColumnWidth = 270;
-    private const double Gap = 40;
-    private const int MinRows = 3; // don't spread a short album thinly across the page
+    private const double MinColumnWidth = 230;
+    private const double Gap = 12;
+    private const int MinRows = 4; // don't spread a short album thinly across the page
     private static readonly TimeSpan SlideTime = TimeSpan.FromMilliseconds(260);
 
     private readonly Dictionary<Control, Vector> _slides = [];

@@ -31,6 +31,10 @@ public sealed class AppDatabase
             CREATE TABLE IF NOT EXISTS artists (
                 name TEXT PRIMARY KEY, biography TEXT, image_url TEXT, source_name TEXT, source_url TEXT,
                 fetched INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS loudness (
+                path TEXT PRIMARY KEY, size INTEGER NOT NULL, levels BLOB NOT NULL);
+            CREATE TABLE IF NOT EXISTS lyrics (
+                path TEXT PRIMARY KEY, size INTEGER NOT NULL, text TEXT, source_name TEXT, fetched INTEGER NOT NULL);
             """);
     }
 
@@ -103,7 +107,7 @@ public sealed class AppDatabase
         }
 
         foreach (string path in removedPaths)
-            Execute(db, "DELETE FROM tracks WHERE path=$path; DELETE FROM videos WHERE path=$path;", ("$path", path));
+            Execute(db, "DELETE FROM tracks WHERE path=$path; DELETE FROM videos WHERE path=$path; DELETE FROM loudness WHERE path=$path; DELETE FROM lyrics WHERE path=$path;", ("$path", path));
 
         tx.Commit();
     }
@@ -129,6 +133,45 @@ public sealed class AppDatabase
         Execute(db, "INSERT OR REPLACE INTO artists VALUES ($name,$bio,$image,$source,$url,$fetched)",
             ("$name", page.Name), ("$bio", page.Biography), ("$image", page.ImageUrl),
             ("$source", page.SourceName), ("$url", page.SourceUrl), ("$fetched", fetched.ToUnixTimeSeconds()));
+    }
+
+    /// <summary>A song's saved levels, empty when it can't be measured, or null when it hasn't been yet.</summary>
+    public byte[]? LoadLoudness(Track track)
+    {
+        using var db = Open();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = "SELECT levels FROM loudness WHERE path=$path AND size=$size";
+        cmd.Parameters.AddWithValue("$path", track.Path);
+        cmd.Parameters.AddWithValue("$size", track.SizeBytes);
+        return cmd.ExecuteScalar() as byte[];
+    }
+
+    public void SaveLoudness(Track track, byte[] levels)
+    {
+        using var db = Open();
+        Execute(db, "INSERT OR REPLACE INTO loudness VALUES ($path,$size,$levels)",
+            ("$path", track.Path), ("$size", track.SizeBytes), ("$levels", levels));
+    }
+
+    /// <summary>Lyrics found online earlier. Text is null when nothing was found then.</summary>
+    public (string? Text, string? SourceName, DateTimeOffset Fetched)? LoadLyrics(Track track)
+    {
+        using var db = Open();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = "SELECT text,source_name,fetched FROM lyrics WHERE path=$path AND size=$size";
+        cmd.Parameters.AddWithValue("$path", track.Path);
+        cmd.Parameters.AddWithValue("$size", track.SizeBytes);
+        using var r = cmd.ExecuteReader();
+        if (!r.Read())
+            return null;
+        return (r.IsDBNull(0) ? null : r.GetString(0), r.IsDBNull(1) ? null : r.GetString(1), DateTimeOffset.FromUnixTimeSeconds(r.GetInt64(2)));
+    }
+
+    public void SaveLyrics(Track track, string? text, string? sourceName, DateTimeOffset fetched)
+    {
+        using var db = Open();
+        Execute(db, "INSERT OR REPLACE INTO lyrics VALUES ($path,$size,$text,$source,$fetched)",
+            ("$path", track.Path), ("$size", track.SizeBytes), ("$text", text), ("$source", sourceName), ("$fetched", fetched.ToUnixTimeSeconds()));
     }
 
     private SqliteConnection Open()

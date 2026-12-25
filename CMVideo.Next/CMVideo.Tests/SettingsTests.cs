@@ -14,8 +14,7 @@ namespace CMVideo.Tests;
 
 public class SettingsTests
 {
-    private static T Named<T>(TestWindow w, string name) where T : Control =>
-        w.Window.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
+    private static T Named<T>(TestWindow w, string name) where T : Control => w.Named<T>(name);
 
     private static void Click(TestWindow w, Point at)
     {
@@ -26,28 +25,34 @@ public class SettingsTests
     private static void Click(TestWindow w, Control c) =>
         Click(w, c.TranslatePoint(new Point(c.Bounds.Width / 2, c.Bounds.Height / 2), w.Window)!.Value);
 
-    [Fact]
-    public Task The_top_bar_is_slim_and_fits_a_narrow_window() => TestWindow.Run(async w =>
+    [Theory]
+    [InlineData("Album", 46, 50)]
+    [InlineData("Midnight", 28, 38)]
+    public Task The_top_bar_is_slim_and_fits_a_narrow_window(string skin, double least, double most) => TestWindow.Run(async w =>
     {
+        w.UseSkins(skin, "Album Wave");
         w.Window.Width = w.Window.MinWidth;
         await w.Settle(4);
         var bar = Named<Border>(w, "TopBar");
-        Assert.InRange(bar.Bounds.Height, 28, 38);
+        Assert.InRange(bar.Bounds.Height, least, most);
         w.Screenshot("top-bar-narrow");
-        var parts = bar.GetVisualDescendants().OfType<Control>().Where(c => c is RadioButton or Button or TextBox && c.IsEffectivelyVisible)
+        var parts = bar.GetVisualDescendants().Concat(Named<StackPanel>(w, "WindowButtons").GetVisualDescendants()).OfType<Control>().Where(c => c is RadioButton or Button or TextBox && c.IsEffectivelyVisible)
             .Select(c => new Rect(c.TranslatePoint(default, w.Window)!.Value, c.Bounds.Size)).OrderBy(r => r.X).ToList();
-        Assert.Equal(8, parts.Count); // 3 pages, search, settings, 3 window buttons
+        Assert.Equal(7, parts.Count); // 3 pages, search, 3 window buttons
+        Assert.InRange(parts[3].Center.X, w.Window.Width / 2 - 1, w.Window.Width / 2 + 1); // the search is in the middle
         for (int i = 1; i < parts.Count; i++) Assert.True(parts[i].X >= parts[i - 1].Right - 0.5, $"Part {i} overlaps the one before it.");
         Assert.True(parts[^1].Right <= w.Window.Width + 0.5);
     });
 
     [Theory]
+    [InlineData("Album")]
     [InlineData("Aero")]
     [InlineData("Midnight")]
     public Task Every_section_opens_from_the_side_menu(string skin) => TestWindow.Run(async w =>
     {
-        w.UseSkins(skin, skin == "Aero" ? "Aero Orb" : "Slate Strip");
+        w.UseSkins(skin, skin == "Album" ? "Album Wave" : skin == "Aero" ? "Aero Orb" : "Slate Strip");
         w.Main.Page = Page.Videos;
+        await w.Settle(4);
         Click(w, Named<Button>(w, "SettingsButton"));
         await w.Settle(4);
         Assert.True(w.Main.IsSettings);
@@ -68,10 +73,12 @@ public class SettingsTests
     {
         w.Main.ToggleSettingsCommand.Execute(null);
         w.Main.Settings.Section = "Appearance";
-        await w.Settle(4);
+        w.Window.Height = 2000; // all of the page at once
+        await w.Settle(6);
+        w.Screenshot("settings-appearance-whole");
         Click(w, w.Find("Slate Strip"));
         await w.Settle(2);
-        Assert.Equal(("Aero", "Slate Strip"), (w.Services.Skins.Library.Current?.Name, w.Services.Skins.Player.Current?.Name));
+        Assert.Equal(("Album", "Slate Strip"), (w.Services.Skins.Library.Current?.Name, w.Services.Skins.Player.Current?.Name));
         Click(w, w.Find("Midnight"));
         await w.Settle(2);
         Assert.Equal(("Midnight", "Slate Strip"), (w.Services.Skins.Library.Current?.Name, w.Services.Skins.Player.Current?.Name));
@@ -127,12 +134,28 @@ public class SettingsTests
         string path = Path.GetTempFileName();
         try
         {
-            new AppSettings { StartPage = "Videos", LookUpArtists = false, OutputDevice = "x", PreviousRestartsSong = false, Folders = [] }.Save(path);
+            new AppSettings { Look = 1, Skin = "Midnight", StartPage = "Videos", LookUpArtists = false, OutputDevice = "x", PreviousRestartsSong = false, Folders = [] }.Save(path);
             var loaded = AppSettings.Load(path);
-            Assert.Equal(("Videos", false, "x", false), (loaded.StartPage, loaded.LookUpArtists, loaded.OutputDevice, loaded.PreviousRestartsSong));
+            Assert.Equal(("Midnight", "Videos", false, "x", false), (loaded.Skin, loaded.StartPage, loaded.LookUpArtists, loaded.OutputDevice, loaded.PreviousRestartsSong));
             Assert.Empty(loaded.Folders!); // no folders on purpose is not the same as never having chosen
             File.WriteAllText(path, "{}");
             Assert.Null(AppSettings.Load(path).Folders);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void The_new_look_becomes_the_default_once()
+    {
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, """{ "Skin": "Midnight", "PlayerSkin": "Slate Strip", "Background": "Alchemy", "Zoom": 0.7 }""");
+            var first = AppSettings.Load(path);
+            Assert.Equal(("Album", null, "Landscape", 0.7), (first.Skin, first.PlayerSkin, first.Background, first.Zoom)); // everything else stays
+            first.Skin = "Midnight";
+            first.Save(path);
+            Assert.Equal("Midnight", AppSettings.Load(path).Skin); // a choice made after that is kept
         }
         finally { File.Delete(path); }
     }

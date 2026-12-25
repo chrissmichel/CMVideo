@@ -12,6 +12,7 @@ public sealed partial class PlayerBar : UserControl
 {
     private static readonly Dictionary<string, Func<Control>> Layouts = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["Wave"] = () => new WaveLayout(),
         ["Orb"] = () => new OrbLayout(),
         ["Strip"] = () => new StripLayout(),
     };
@@ -30,7 +31,7 @@ public sealed partial class PlayerBar : UserControl
     private void ShowLayout(Skin? skin)
     {
         if (skin is null) return;
-        string name = Layouts.ContainsKey(skin.Layout) ? skin.Layout : "Orb";
+        string name = Layouts.ContainsKey(skin.Layout) ? skin.Layout : "Wave";
         if (name == _shown) return;
         _shown = name;
         LayoutHost.Content = Layouts[name]();

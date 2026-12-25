@@ -12,19 +12,19 @@ namespace CMVideo.App.ViewModels;
 /// <summary>The Now Playing page: artist biography, artwork or a visualization, and the queue.</summary>
 public sealed partial class NowPlayingViewModel : ObservableObject
 {
-    public const string Artwork = "Artwork";
+    public const string Landscape = "Landscape", Artwork = "Artwork";
 
     private readonly AppServices _services;
     private readonly PlayerViewModel _player;
     private CancellationTokenSource _lookup = new();
     private string? _shownArtist;
 
-    [ObservableProperty] private Track? _track;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Byline))] private Track? _track;
     [ObservableProperty] private Bitmap? _cover;
     [ObservableProperty] private Bitmap? _artistImage;
-    [ObservableProperty] private string? _biography;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasLongBiography))] private string? _biography;
     [ObservableProperty] private string? _biographyStatus;
-    [ObservableProperty] private string? _sourceName;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Credit))] private string? _sourceName;
     [ObservableProperty] private string? _sourceUrl;
     [ObservableProperty] private IReadOnlyList<TrackRow> _queue = [];
     [ObservableProperty] private string _background;
@@ -32,15 +32,29 @@ public sealed partial class NowPlayingViewModel : ObservableObject
     public NowPlayingViewModel(AppServices services, PlayerViewModel player)
     {
         (_services, _player) = (services, player);
-        Backgrounds = [Artwork, .. Effect.All.Select(e => e.Name)];
-        _background = Backgrounds.Contains(services.Settings.Background) ? services.Settings.Background : Artwork;
+        Lyrics = new LyricsViewModel(services, player);
+        Backgrounds = [Landscape, Artwork, .. Effect.All.Select(e => e.Name)];
+        _background = Backgrounds.Contains(services.Settings.Background) ? services.Settings.Background : Landscape;
         player.Queue.Changed += UpdateQueue;
     }
 
     public IReadOnlyList<string> Backgrounds { get; }
     public SpectrumAnalyzer Spectrum => _services.Audio.Spectrum;
     public Effect? SelectedEffect => Effect.All.FirstOrDefault(e => e.Name == Background);
-    public bool ShowsArtwork => SelectedEffect is null;
+    public bool ShowsArtwork => Background == Artwork;
+
+    /// <summary>The page with the song as a landscape. The other backgrounds share a second page.</summary>
+    public bool ShowsLandscape => Background == Landscape;
+
+    public LyricsViewModel Lyrics { get; }
+    public PlayerViewModel Player => _player;
+
+    /// <summary>The songs that follow, for the short list on the landscape page.</summary>
+    public IReadOnlyList<TrackRow> Next => _player.Queue.Upcoming(6).Select(t => new TrackRow(t)).ToList();
+
+    public string Byline => Track is not { } t ? "" : string.Join(", ", new[] { t.Artist, t.Album, t.Year > 0 ? t.Year.ToString() : "" }.Where(x => x.Length > 0));
+    public string? Credit => SourceName is null ? null : $"From {SourceName}.";
+    public bool HasLongBiography => Biography is { Length: > 420 };
 
     /// <summary>The large picture behind the page: the album cover, as in MusicBee.</summary>
     public Bitmap? Backdrop => Cover ?? ArtistImage;
@@ -49,6 +63,7 @@ public sealed partial class NowPlayingViewModel : ObservableObject
     public Bitmap? Portrait => ArtistImage ?? Cover;
 
     public void PlayQueueItem(TrackRow row) => _player.PlayQueueItem(Queue.ToList().IndexOf(row));
+    public void PlayNext(TrackRow row) => _player.PlayQueueItem(_player.Queue.Tracks.ToList().IndexOf(row.Track));
 
     public async Task ShowAsync(Track? track)
     {
@@ -132,6 +147,7 @@ public sealed partial class NowPlayingViewModel : ObservableObject
 
     private void UpdateQueue()
     {
+        OnPropertyChanged(nameof(Next));
         var tracks = _player.Queue.Tracks;
         if (Queue.Count != tracks.Count || !Queue.Select(r => r.Track).SequenceEqual(tracks))
             Queue = tracks.Select(t => new TrackRow(t)).ToList();
@@ -147,5 +163,6 @@ public sealed partial class NowPlayingViewModel : ObservableObject
         _services.Settings.Background = value;
         OnPropertyChanged(nameof(SelectedEffect));
         OnPropertyChanged(nameof(ShowsArtwork));
+        OnPropertyChanged(nameof(ShowsLandscape));
     }
 }

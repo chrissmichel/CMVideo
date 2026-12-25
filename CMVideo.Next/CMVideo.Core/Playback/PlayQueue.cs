@@ -23,6 +23,10 @@ public sealed class PlayQueue(Random? random = null)
     public Track? Current => _position < 0 ? null : _tracks[CurrentIndex];
     public RepeatMode Repeat { get; set; }
 
+    /// <summary>The songs after the current one, in the order they will play.</summary>
+    public IReadOnlyList<Track> Upcoming(int most) =>
+        _position < 0 ? [] : _order.Skip(_position + 1).Take(most).Select(i => _tracks[i]).ToList();
+
     public bool Shuffle
     {
         get => _shuffle;

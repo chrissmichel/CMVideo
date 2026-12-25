@@ -9,7 +9,7 @@ namespace CMVideo.App.Controls;
 /// </summary>
 public sealed class AlbumPanel : Panel
 {
-    private const double LargestCover = 200, SmallestCover = 84, Gap = 28, SongsNeed = 330;
+    private const double LargestCover = 264, SmallestCover = 84, Gap = 0, SongsNeed = 340;
 
     private static double CoverSize(double width) =>
         double.IsFinite(width) ? Math.Clamp(width - Gap - SongsNeed, SmallestCover, LargestCover) : LargestCover;

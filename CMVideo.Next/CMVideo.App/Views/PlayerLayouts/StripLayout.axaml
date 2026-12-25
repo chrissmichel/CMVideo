@@ -13,16 +13,16 @@
       </Button>
       <Button Classes="flat" Width="40" Command="{Binding NextCommand}" ToolTip.Tip="Next (Ctrl+Right)"><Path Classes="glyph" Data="{StaticResource IconNext}" /></Button>
       <Button Classes="flat" Margin="24,0,0,0" Command="{Binding ToggleMuteCommand}" ToolTip.Tip="Mute"><Path Classes="glyph" Data="{StaticResource IconVolume}" /></Button>
-      <c:SeekBar Width="80" Height="24" Thickness="2" Value="{Binding Volume}" DragCommand="{Binding SetVolumeCommand}" VerticalAlignment="Center" />
+      <c:SeekBar Width="80" Height="24" Thickness="2" Value="{Binding Volume}" Unit="Percent" DragCommand="{Binding SetVolumeCommand}" VerticalAlignment="Center" />
     </StackPanel>
 
     <Grid Grid.Column="1" RowDefinitions="Auto,18" ColumnDefinitions="*,Auto" Margin="48,0" VerticalAlignment="Center">
       <TextBlock HorizontalAlignment="Center" FontSize="14" Foreground="{DynamicResource TextColor}" TextTrimming="CharacterEllipsis" Text="{Binding NowPlayingText}"
                  IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNull}}" />
       <TextBlock HorizontalAlignment="Center" Foreground="{DynamicResource ErrorText}" Text="{Binding Error}" TextTrimming="CharacterEllipsis" />
-      <TextBlock Grid.Column="1" Text="{Binding TimeText}" Foreground="{DynamicResource TextColor}" />
+      <TextBlock Grid.Column="1" Text="{Binding TimesText}" Foreground="{DynamicResource TextColor}" />
       <c:SeekBar Grid.Row="1" Grid.ColumnSpan="2" Thickness="{DynamicResource SeekThickness}" Value="{Binding PositionSeconds}" Maximum="{Binding DurationSeconds}"
-                 ChosenCommand="{Binding SeekToCommand}" IsEnabled="{Binding HasMedia}" />
+                 Unit="Time" ChosenCommand="{Binding SeekToCommand}" IsEnabled="{Binding HasMedia}" />
     </Grid>
 
     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">

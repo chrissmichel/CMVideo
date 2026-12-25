@@ -24,6 +24,8 @@
     <ProjectReference Include="..\CMVideo.Core\CMVideo.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <AvaloniaResource Include="Assets\Fonts\*.ttf" />
+    <Content Include="Assets\Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" Link="Fonts license.txt" />
     <Content Include="Skins\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
