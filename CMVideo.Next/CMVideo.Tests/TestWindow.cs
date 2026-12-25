@@ -1,6 +1,8 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CMVideo.App.Services;
 using CMVideo.App.ViewModels;
 using CMVideo.App.Views;
@@ -47,11 +49,13 @@ public sealed class TestWindow : IDisposable
             }
         }
 
+        TestAudio.WriteCover(Path.Combine(music, "Night Drive", "cover.png"));
+
         string data = Path.Combine(_root, "data");
         Directory.CreateDirectory(data);
         new AppSettings { Volume = 0, Folders = [music] }.Save(Path.Combine(data, "settings.json"));
         _services = new AppServices(data, new HttpClient(web));
-        _services.Skins.Apply("Aero");
+        Application.Current!.Resources.MergedDictionaries.Add(_services.Skins.Library.Resources);
         Main = new MainViewModel(_services);
         Window = new MainWindow { DataContext = Main, Width = 1280, Height = 800 };
         Window.Show();
@@ -60,6 +64,7 @@ public sealed class TestWindow : IDisposable
     public MainViewModel Main { get; }
     public MainWindow Window { get; }
     public AppServices Services => _services;
+    public PlayerBar Bar => Window.GetVisualDescendants().OfType<PlayerBar>().Single();
 
     public static Task Run(Func<TestWindow, Task> test, FakeWebHandler? web = null) => Session.Value.Dispatch(async () =>
     {
@@ -81,6 +86,18 @@ public sealed class TestWindow : IDisposable
         }
     }
 
+    public void UseSkins(string library, string player)
+    {
+        _services.Skins.Library.Select(library);
+        _services.Skins.Player.Select(player);
+    }
+
+    public Point Find(string text)
+    {
+        var block = Window.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == text && t.IsEffectivelyVisible);
+        return block.TranslatePoint(new Point(5, 5), Window)!.Value;
+    }
+
     public string Screenshot(string name)
     {
         string path = Path.Combine(ScreenshotFolder, name + ".png");
@@ -93,6 +110,7 @@ public sealed class TestWindow : IDisposable
     public void Dispose()
     {
         Window.Close();
+        Application.Current!.Resources.MergedDictionaries.Remove(_services.Skins.Library.Resources);
         _services.Dispose();
         SqliteConnection.ClearAllPools();
         try { Directory.Delete(_root, recursive: true); }

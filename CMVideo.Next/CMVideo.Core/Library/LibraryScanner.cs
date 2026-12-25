@@ -20,11 +20,11 @@ public sealed class LibraryScanner(AppDatabase database)
         var tracks = new List<(Track, long)>();
         var videos = new List<(VideoFile, long)>();
         var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
-        var scannedRoots = new List<string>();
+        var roots = folders.Select(f => Path.TrimEndingDirectorySeparator(Path.GetFullPath(f)) + Path.DirectorySeparatorChar).ToList();
+        var scannedRoots = roots.Where(Directory.Exists).ToList();
 
-        foreach (string folder in folders.Where(Directory.Exists))
+        foreach (string folder in scannedRoots)
         {
-            scannedRoots.Add(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar);
             foreach (var file in new DirectoryInfo(folder).EnumerateFiles("*", options))
             {
                 cancel.ThrowIfCancellationRequested();
@@ -43,10 +43,11 @@ public sealed class LibraryScanner(AppDatabase database)
             }
         }
 
-        // Forget missing files only under folders that were really scanned. An unplugged drive
-        // must not empty the library.
+        // Forget files that are gone, and files in folders the user took out. A folder that is
+        // still wanted but can't be read now, such as an unplugged drive, keeps its files.
+        static bool IsUnder(string path, List<string> roots) => roots.Any(r => path.StartsWith(r, StringComparison.OrdinalIgnoreCase));
         var removed = known.Keys
-            .Where(p => !seen.Contains(p) && scannedRoots.Any(root => p.StartsWith(root, StringComparison.OrdinalIgnoreCase)))
+            .Where(p => !seen.Contains(p) && (IsUnder(p, scannedRoots) || !IsUnder(p, roots)))
             .ToList();
 
         if (tracks.Count + videos.Count + removed.Count == 0)

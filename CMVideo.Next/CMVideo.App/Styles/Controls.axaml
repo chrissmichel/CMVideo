@@ -4,7 +4,7 @@
 
   <Style Selector="Window">
     <Setter Property="FontFamily" Value="{DynamicResource SkinFont}" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontSize" Value="14" />
     <Setter Property="Background" Value="{DynamicResource WindowBackground}" />
     <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
   </Style>
@@ -18,7 +18,7 @@
 
   <!-- Raised glossy button -->
   <Style Selector="Button.glossy">
-    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="Padding" Value="14,6" />
     <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
     <Setter Property="Template">
       <ControlTemplate>
@@ -51,7 +51,7 @@
   </Style>
   <Style Selector="Button.flat:pointerover /template/ Border#Face, ToggleButton.flat:pointerover /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource RowHover}" /></Style>
   <Style Selector="ToggleButton.flat:checked /template/ Border#Face, Button.flat.on /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource RowSelected}" /></Style>
-  <Style Selector="Button.caption"><Setter Property="Width" Value="44" /><Setter Property="Height" Value="30" /></Style>
+  <Style Selector="Button.caption"><Setter Property="Width" Value="44" /><Setter Property="Height" Value="34" /></Style>
   <Style Selector="Button.close:pointerover /template/ Border#Face"><Setter Property="Background" Value="#D83B2F" /></Style>
   <Style Selector="Button.close:pointerover Path"><Setter Property="Fill" Value="White" /></Style>
 
@@ -75,20 +75,24 @@
 
   <!-- Page tabs -->
   <Style Selector="RadioButton.tab">
-    <Setter Property="Padding" Value="18,6" />
-    <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+    <Setter Property="Padding" Value="14,5" />
+    <Setter Property="Foreground" Value="{DynamicResource TabText}" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Name="Face" CornerRadius="4,4,0,0" BorderThickness="1,1,1,0" BorderBrush="Transparent" Background="{DynamicResource TabFace}">
+        <Border Name="Face" CornerRadius="4,4,0,0" BorderThickness="1,1,1,0" BorderBrush="Transparent" Background="Transparent">
           <ContentPresenter Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}" Foreground="{TemplateBinding Foreground}" />
         </Border>
       </ControlTemplate>
     </Setter>
   </Style>
-  <Style Selector="RadioButton.tab:pointerover /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource RowHover}" /></Style>
+  <Style Selector="RadioButton.tab:pointerover /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource TabHover}" /></Style>
+  <Style Selector="RadioButton.tab:checked">
+    <Setter Property="Foreground" Value="{DynamicResource TabTextSelected}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
   <Style Selector="RadioButton.tab:checked /template/ Border#Face">
     <Setter Property="Background" Value="{DynamicResource TabSelected}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TabBorder}" />
   </Style>
 
   <!-- Lists -->
@@ -99,11 +103,8 @@
     <!-- Without this, rows get unlimited width: long titles are never shortened and columns drift. -->
     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
   </Style>
-  <Style Selector="ListBoxItem /template/ ContentPresenter, ListBoxItem:selected /template/ ContentPresenter, ListBoxItem:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="Transparent" />
-  </Style>
   <Style Selector="ListBoxItem">
-    <Setter Property="Padding" Value="6,2" />
+    <Setter Property="Padding" Value="8,5" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Name="Face" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="{DynamicResource PanelCorner}">
@@ -118,10 +119,11 @@
     <Setter Property="BorderBrush" Value="{DynamicResource RowSelectedBorder}" />
   </Style>
   <!-- The album list is only a container; its songs are what can be selected. -->
-  <Style Selector="ListBox.albums > ListBoxItem"><Setter Property="Padding" Value="0" /><Setter Property="Focusable" Value="False" /></Style>
-  <Style Selector="ListBox.albums > ListBoxItem /template/ Border#Face, ListBox.albums > ListBoxItem:selected /template/ Border#Face, ListBox.albums > ListBoxItem:pointerover /template/ Border#Face">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="Transparent" />
+  <Style Selector="ListBox.albums > ListBoxItem">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate><ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" /></ControlTemplate>
+    </Setter>
   </Style>
   <Style Selector="TextBlock.current"><Setter Property="Foreground" Value="{DynamicResource PlayingText}" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
 
@@ -129,9 +131,44 @@
     <Setter Property="Background" Value="{DynamicResource InputBackground}" />
     <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
     <Setter Property="CaretBrush" Value="{DynamicResource TextColor}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource TextMuted}" />
     <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
     <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="10,6" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="CornerRadius" Value="{DynamicResource ButtonCorner}" />
+  </Style>
+
+  <Style Selector="TextBox.slim"><Setter Property="Padding" Value="8,2" /><Setter Property="Height" Value="25" /><Setter Property="MinHeight" Value="0" /><Setter Property="FontSize" Value="13" /></Style>
+
+  <!-- On/off switch -->
+  <Style Selector="ToggleButton.switch">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Track" Width="44" Height="24" CornerRadius="12" Background="{DynamicResource SliderTrack}" BorderBrush="{DynamicResource ButtonBorder}" BorderThickness="1">
+          <Ellipse Name="Thumb" Width="16" Height="16" Margin="3,0" HorizontalAlignment="Left" Fill="{DynamicResource SliderThumb}">
+            <Ellipse.Transitions><Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" Easing="CubicEaseOut" /></Transitions></Ellipse.Transitions>
+          </Ellipse>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ToggleButton.switch /template/ Ellipse#Thumb"><Setter Property="RenderTransform" Value="translateX(0px)" /></Style>
+  <Style Selector="ToggleButton.switch:checked /template/ Ellipse#Thumb"><Setter Property="RenderTransform" Value="translateX(20px)" /></Style>
+  <Style Selector="ToggleButton.switch:checked /template/ Border#Track"><Setter Property="Background" Value="{DynamicResource SwitchOn}" /></Style>
+
+  <Style Selector="c|SettingRow">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="4" VerticalAlignment="Center" Margin="0,0,32,0">
+            <TextBlock Text="{TemplateBinding Title}" FontWeight="SemiBold" />
+            <TextBlock Classes="muted" Text="{TemplateBinding Description}" FontSize="13" LineHeight="19" TextWrapping="Wrap" />
+          </StackPanel>
+          <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
   </Style>
 
   <Style Selector="ComboBox">
@@ -156,8 +193,29 @@
     </Setter>
   </Style>
   <Style Selector="ComboBox:pointerover /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource ButtonHover}" /></Style>
-  <Style Selector="ComboBoxItem"><Setter Property="Foreground" Value="{DynamicResource TextColor}" /><Setter Property="Padding" Value="8,4" /></Style>
-  <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter, ComboBoxItem:selected /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource RowSelected}" /></Style>
+  <Style Selector="ComboBoxItem">
+    <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+    <Setter Property="Padding" Value="10,6" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Face" Background="Transparent">
+          <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Padding="{TemplateBinding Padding}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ComboBoxItem:pointerover /template/ Border#Face, ComboBoxItem:selected /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource RowSelected}" /></Style>
+
+  <!-- Pop-up panels -->
+  <Style Selector="FlyoutPresenter">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontFamily" Value="{DynamicResource SkinFont}" />
+    <Setter Property="Background" Value="{DynamicResource PanelBackground}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="20,18" />
+    <Setter Property="MaxWidth" Value="600" />
+  </Style>
 
   <!-- Slim scrollbars -->
   <Style Selector="ScrollBar:vertical">

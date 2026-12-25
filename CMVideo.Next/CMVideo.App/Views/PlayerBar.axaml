@@ -1,51 +1,14 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:CMVideo.App.ViewModels" xmlns:c="using:CMVideo.App.Controls"
-             x:Class="CMVideo.App.Views.PlayerBar" x:DataType="vm:PlayerViewModel">
-  <Border Background="{DynamicResource PlayerBarBackground}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0">
-    <Grid RowDefinitions="18,72">
-      <c:SeekBar Name="Position" Margin="12,0" Value="{Binding PositionSeconds}" Maximum="{Binding DurationSeconds}" IsEnabled="{Binding HasMedia}" />
-
-      <Grid Grid.Row="1" ColumnDefinitions="*,Auto,*">
-        <StackPanel Orientation="Horizontal" Spacing="10" Margin="14,0,10,8" VerticalAlignment="Center">
-          <Border Width="52" Height="52" BorderThickness="1" BorderBrush="{DynamicResource BorderColor}" BoxShadow="1 2 5 0 #50000000"
-                  IsVisible="{Binding Cover, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <Image Source="{Binding Cover}" Stretch="UniformToFill" />
-          </Border>
-          <StackPanel VerticalAlignment="Center" Spacing="2" MaxWidth="330">
-            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-            <TextBlock Classes="muted" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
-            <TextBlock Text="{Binding Error}" Foreground="#C03A2B" TextWrapping="Wrap" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-          </StackPanel>
-        </StackPanel>
-
-        <Panel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,0,8">
-          <Border Height="42" CornerRadius="{DynamicResource PillCorner}" BorderThickness="1" BorderBrush="{DynamicResource ButtonBorder}" Background="{DynamicResource ButtonFace}">
-            <Border CornerRadius="{DynamicResource PillCorner}" BorderThickness="1" BorderBrush="{DynamicResource Highlight}" />
-          </Border>
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0" Spacing="4">
-            <ToggleButton Classes="flat" IsChecked="{Binding IsShuffling}" ToolTip.Tip="Shuffle"><Path Classes="glyph" Data="{StaticResource IconShuffle}" /></ToggleButton>
-            <Button Classes="flat" Classes.on="{Binding IsRepeatOn}" Command="{Binding CycleRepeatCommand}" ToolTip.Tip="{Binding RepeatTip}">
-              <Panel>
-                <Path Classes="glyph" Data="{StaticResource IconRepeat}" />
-                <TextBlock Text="1" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsRepeatOne}" />
-              </Panel>
-            </Button>
-            <Button Classes="flat" Command="{Binding StopCommand}" IsEnabled="{Binding HasMedia}" ToolTip.Tip="Stop"><Path Classes="glyph" Data="{StaticResource IconStop}" /></Button>
-            <Button Classes="flat" Width="42" Command="{Binding PreviousCommand}" ToolTip.Tip="Previous (Ctrl+Left)"><Path Classes="glyph" Data="{StaticResource IconPrevious}" /></Button>
-            <Button Classes="orb" Command="{Binding PlayPauseCommand}" ToolTip.Tip="Play or pause (Space)">
-              <Panel>
-                <Path Data="{StaticResource IconPlay}" Fill="{DynamicResource OrbGlyph}" Margin="4,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !IsPlaying}" />
-                <Path Data="{StaticResource IconPause}" Fill="{DynamicResource OrbGlyph}" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsPlaying}" />
-              </Panel>
-            </Button>
-            <Button Classes="flat" Width="42" Command="{Binding NextCommand}" ToolTip.Tip="Next (Ctrl+Right)"><Path Classes="glyph" Data="{StaticResource IconNext}" /></Button>
-            <Button Classes="flat" Command="{Binding ToggleMuteCommand}" ToolTip.Tip="Mute"><Path Classes="glyph" Data="{StaticResource IconVolume}" /></Button>
-            <c:SeekBar Name="VolumeBar" Width="90" Height="20" Value="{Binding Volume}" VerticalAlignment="Center" />
-          </StackPanel>
-        </Panel>
-
-        <TextBlock Grid.Column="2" Classes="muted" Text="{Binding TimeText}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,16,8" />
-      </Grid>
-    </Grid>
+             xmlns:vm="using:CMVideo.App.ViewModels" x:Class="CMVideo.App.Views.PlayerBar" x:DataType="vm:PlayerViewModel">
+  <Border Background="{DynamicResource PlayerBarBackground}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0" ClipToBounds="True">
+    <Panel>
+      <!-- The cover shrunk to a few pixels and stretched: a soft wash of its colors.
+           The Canvas keeps the picture from having a say in how tall the bar is. -->
+      <Canvas Name="Wash" Opacity="{DynamicResource ArtworkTint}">
+        <Image Source="{Binding CoverColors}" Stretch="Fill" Width="{Binding #Wash.Bounds.Width}" Height="{Binding #Wash.Bounds.Height}"
+               RenderOptions.BitmapInterpolationMode="HighQuality" />
+      </Canvas>
+      <ContentControl Name="LayoutHost" HorizontalContentAlignment="Stretch" />
+    </Panel>
   </Border>
 </UserControl>

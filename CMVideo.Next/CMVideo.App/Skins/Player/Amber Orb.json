@@ -1,0 +1,29 @@
+{
+  // Dark capsule with a warm button.
+  "name": "Amber Orb",
+  "author": "CMVideo",
+  "layout": "Orb",
+  "corners": { "ButtonCorner": 7, "PillCorner": 21 },
+  "numbers": { "SeekThickness": 5, "ArtworkTint": 0 },
+  "brushes": {
+    "PlayerBarBackground": ["0 #4B5862", "0.04 #3B454E", "1 #22282E"],
+    "BorderColor": "#15191D",
+    "Highlight": "#22FFFFFF",
+    "TextColor": "#E3E9EE",
+    "TextMuted": "#94A2AE",
+    "ErrorText": "#FF9A8C",
+    "GlyphColor": "#DCE4EA",
+    "RowHover": "#20FFFFFF",
+    "RowSelected": "#38FFFFFF",
+    "ButtonFace": ["0 #5D6B76", "1 #3A444D"],
+    "ButtonBorder": "#1A1F24",
+    "OrbFace": ["0 #FFD08A", "0.48 #E8962A", "0.5 #B9650C", "1 #F0A83F"],
+    "OrbHover": ["0 #FFE0AE", "0.48 #F8AD48", "0.5 #CF7B1B", "1 #FFC163"],
+    "OrbRing": ["0 #7A8894", "1 #14181C"],
+    "OrbGloss": ["0 #90FFFFFF", "1 #08FFFFFF"],
+    "OrbGlyph": "#2A1A06",
+    "SliderTrack": ["0 #15191D", "1 #39434B"],
+    "SliderFill": ["0 #FFC979", "1 #D9861D"],
+    "SliderThumb": ["0 #F2F5F7", "1 #9AA7B2"]
+  }
+}

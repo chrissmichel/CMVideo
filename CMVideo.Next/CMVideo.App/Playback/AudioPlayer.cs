@@ -14,6 +14,7 @@ public sealed class AudioPlayer : ITransport, IDisposable
     private int _latestRequest;
     private volatile bool _wantsToPlay;
     private double _volume = 0.7;
+    private string? _deviceId;
 
     public SpectrumAnalyzer Spectrum { get; } = new();
 
@@ -43,24 +44,40 @@ public sealed class AudioPlayer : ITransport, IDisposable
         {
             // Pressing Next quickly queues several requests; only the newest is worth opening.
             if (request != Volatile.Read(ref _latestRequest)) return;
-            CloseSession();
-            try
-            {
-                var source = new TappedSource(path, Spectrum) { Gain = GainFor(_volume) };
-                var output = new WasapiPlayerBuilder().WithSharedMode().WithEventSync().WithLatency(100).Build();
-                var session = new Session(source, output);
-                output.PlaybackStopped += (_, e) => OnStopped(session, e.Exception);
-                _session = session;
-                output.Init(new NAudio.Wave.SampleProviders.SampleToWaveProvider(source));
-                if (_wantsToPlay) output.Play();
-            }
-            catch (Exception e)
-            {
-                CloseSession();
-                _wantsToPlay = false;
-                Failed?.Invoke(e.Message);
-            }
+            Open(path, TimeSpan.Zero);
         });
+    }
+
+    /// <summary>Plays through this device from now on, carrying on where the song is. Null is the Windows default.</summary>
+    public void UseDevice(string? id) => Post(() =>
+    {
+        if (id == _deviceId) return;
+        _deviceId = id;
+        if (_session is { } session) Open(session.Source.Path, session.Source.Position);
+    });
+
+    private void Open(string path, TimeSpan position)
+    {
+        CloseSession();
+        try
+        {
+            var source = new TappedSource(path, Spectrum) { Gain = GainFor(_volume) };
+            if (position > TimeSpan.Zero) source.Seek(position);
+            var builder = new WasapiPlayerBuilder().WithSharedMode().WithEventSync().WithLatency(100);
+            if (OutputDevice.Open(_deviceId) is { } device) builder = builder.WithDevice(device);
+            var output = builder.Build();
+            var session = new Session(source, output);
+            output.PlaybackStopped += (_, e) => OnStopped(session, e.Exception);
+            _session = session;
+            output.Init(new NAudio.Wave.SampleProviders.SampleToWaveProvider(source));
+            if (_wantsToPlay) output.Play();
+        }
+        catch (Exception e)
+        {
+            CloseSession();
+            _wantsToPlay = false;
+            Failed?.Invoke(e.Message);
+        }
     }
 
     public void Pause()
@@ -136,9 +153,11 @@ public sealed class AudioPlayer : ITransport, IDisposable
         {
             _reader = new AudioFileReader(path);
             _spectrum = spectrum;
+            Path = path;
             Duration = _reader.TotalTime;
         }
 
+        public string Path { get; }
         public float Gain { get; set; } = 1;
         public TimeSpan Duration { get; }
         public WaveFormat WaveFormat => _reader.WaveFormat;

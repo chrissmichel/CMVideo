@@ -1,0 +1,48 @@
+{
+  // Flat slate, in the spirit of MusicBee. Lists do not react to the pointer at all.
+  "name": "Midnight",
+  "author": "CMVideo",
+  "font": "Segoe UI",
+  "dark": true,
+  "goesWith": "Slate Strip",
+  "corners": { "ButtonCorner": 2, "PanelCorner": 0 },
+  "brushes": {
+    "WindowBackground": "#3B444B",
+    "ToolbarBackground": "#465159",
+    "SidebarBackground": "#363E45",
+    "ContentBackground": "#3B444B",
+    "PanelBackground": "#414B53",
+    "BorderColor": "#2F363C",
+    "DividerLine": "#4A555D",
+    "Highlight": "Transparent",
+
+    "TextColor": "#D5DBE0",
+    "TextMuted": "#96A2AB",
+    "TextHeading": "#EDF1F4",
+    "AccentColor": "#A9BCC9",
+    "GlyphColor": "#C6CED4",
+
+    "RowHover": "Transparent",
+    "RowSelected": "#5A6871",
+    "RowSelectedBorder": "Transparent",
+    "PlayingText": "#FFFFFF",
+    "ScrollThumb": "#66747E",
+
+    "TabText": "#9DA9B2",
+    "TabTextSelected": "#FFFFFF",
+    "TabHover": "Transparent",
+    "TabSelected": "Transparent",
+    "TabBorder": "Transparent",
+    "InputBackground": "#3B444B",
+
+    "ButtonFace": "#505D66",
+    "ButtonHover": "#5A6871",
+    "ButtonPressed": "#434E56",
+    "ButtonBorder": "#5C6A74",
+
+    "SwitchOn": "#7F9CAF",
+    "SliderTrack": "#2F363C",
+    "SliderFill": "#B9C5CD",
+    "SliderThumb": "#E6EBEE"
+  }
+}

@@ -2,6 +2,20 @@ namespace CMVideo.Tests;
 
 internal static class TestAudio
 {
+    /// <summary>Writes a square picture, orange over purple.</summary>
+    public static void WriteCover(string path)
+    {
+        using var bitmap = new SkiaSharp.SKBitmap(600, 600);
+        using (var canvas = new SkiaSharp.SKCanvas(bitmap))
+        {
+            canvas.Clear(SkiaSharp.SKColors.Purple);
+            using var paint = new SkiaSharp.SKPaint { Color = SkiaSharp.SKColors.Orange };
+            canvas.DrawRect(0, 0, 600, 300, paint);
+        }
+        using var file = File.Create(path);
+        bitmap.Encode(file, SkiaSharp.SKEncodedImageFormat.Png, 90);
+    }
+
     /// <summary>Writes a quiet 440 Hz mono WAV.</summary>
     public static void WriteWav(string path, double seconds)
     {

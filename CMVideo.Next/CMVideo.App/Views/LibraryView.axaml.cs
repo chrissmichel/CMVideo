@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using CMVideo.App.ViewModels;
@@ -7,16 +8,60 @@ namespace CMVideo.App.Views;
 public sealed partial class LibraryView : UserControl
 {
     private ListBox? _lastSelected;
+    private Point _pointer;
+    private Anchor? _anchor;
 
-    public LibraryView() => InitializeComponent();
+    public LibraryView()
+    {
+        InitializeComponent();
+        PointerMoved += (_, e) => _pointer = e.GetPosition(Zoom);
+        Zoom.Stepping += () => _anchor ??= FindAnchor();
+        Zoom.Stepped += () =>
+        {
+            // The sidebar grows more slowly than the rest, leaving the room to the music.
+            Columns.ColumnDefinitions[0].Width = new GridLength(Math.Clamp(300 / Zoom.Current, 160, 230));
+            KeepAnchorInPlace();
+        };
+        Zoom.Settled += () => _anchor = null;
+    }
+
+    /// <summary>The album under the pointer when zooming began, and how far down it the pointer was.</summary>
+    private sealed record Anchor(int Index, double Fraction, Point Place);
+
+    private Anchor? FindAnchor()
+    {
+        if (AlbumList.Scroll is not { Offset.Y: > 1 }) return null; // at the top: stay at the top
+        var place = _pointer.X > 0 && _pointer.Y > 0 ? _pointer : new Point(Zoom.Bounds.Width / 2, Zoom.Bounds.Height / 3);
+        double y = Zoom.TranslatePoint(place, AlbumList)?.Y ?? 0;
+        foreach (var container in AlbumList.GetRealizedContainers())
+        {
+            double top = container.TranslatePoint(default, AlbumList)?.Y ?? double.MaxValue;
+            if (y >= top && y < top + container.Bounds.Height)
+                return new Anchor(AlbumList.IndexFromContainer(container), (y - top) / container.Bounds.Height, place);
+        }
+        return null;
+    }
+
+    private void KeepAnchorInPlace()
+    {
+        if (_anchor is not { } anchor || AlbumList.Scroll is not { } scroll || AlbumList.ContainerFromIndex(anchor.Index) is not { } container) return;
+        double wanted = Zoom.TranslatePoint(anchor.Place, AlbumList)?.Y ?? 0;
+        double actual = (container.TranslatePoint(default, AlbumList)?.Y ?? 0) + anchor.Fraction * container.Bounds.Height;
+        scroll.Offset = new Vector(scroll.Offset.X, Math.Max(0, scroll.Offset.Y + actual - wanted));
+    }
+
+    private async void AddFolder_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (TopLevel.GetTopLevel(this) is MainWindow window) await window.PickFolderAsync();
+    }
 
     private void Tracks_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         // Each album has its own list. Clearing the previous one makes them act like a single list.
+        e.Handled = true;
         if (sender is not ListBox { SelectedItem: not null } list) return;
         if (_lastSelected is not null && _lastSelected != list) _lastSelected.SelectedItem = null;
         _lastSelected = list;
-        e.Handled = true;
     }
 
     private void Tracks_DoubleTapped(object? sender, TappedEventArgs e) => PlaySelected(sender);

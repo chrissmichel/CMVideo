@@ -16,7 +16,7 @@ public sealed class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var services = new AppServices(AppServices.DefaultDataFolder);
-            services.Skins.Apply(services.Settings.Skin);
+            Resources.MergedDictionaries.Add(services.Skins.Library.Resources);
             var main = new MainViewModel(services);
             desktop.MainWindow = new MainWindow { DataContext = main };
             desktop.MainWindow.Opened += (_, _) => _ = main.LoadAsync();

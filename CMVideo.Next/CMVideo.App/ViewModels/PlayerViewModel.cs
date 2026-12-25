@@ -17,8 +17,9 @@ public sealed partial class PlayerViewModel : ObservableObject
     private ITransport _active;
     private double _volumeBeforeMute = 0.7;
 
-    [ObservableProperty] private string _title = "";
-    [ObservableProperty] private string _subtitle = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(NowPlayingText))] private string _title = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(NowPlayingText))] private string _subtitle = "";
+    [ObservableProperty] private Bitmap? _coverColors;
     [ObservableProperty] private Bitmap? _cover;
     [ObservableProperty] private bool _isPlaying;
     [ObservableProperty] private bool _hasMedia;
@@ -45,6 +46,7 @@ public sealed partial class PlayerViewModel : ObservableObject
 
     public PlayQueue Queue { get; } = new();
     public Track? CurrentTrack { get; private set; }
+    public string NowPlayingText => CurrentTrack is { } track ? $"{track.Artist} - {track.Title}" : Title;
 
     /// <summary>Raised when a different song (or none) becomes the current one.</summary>
     public event Action? CurrentTrackChanged;
@@ -85,7 +87,11 @@ public sealed partial class PlayerViewModel : ObservableObject
         _services.Video.Play(video.Path);
     }
 
-    public void SeekTo(double seconds)
+    [RelayCommand]
+    private void SetVolume(double volume) => Volume = volume;
+
+    [RelayCommand]
+    private void SeekTo(double seconds)
     {
         PositionSeconds = seconds;
         _active.Seek(TimeSpan.FromSeconds(seconds));
@@ -111,7 +117,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     {
         if (CurrentTrack is null) return;
         // As in most players: a few seconds in, Previous restarts the song first.
-        if (PositionSeconds > 3) SeekTo(0);
+        if (PositionSeconds > 3 && _services.Settings.PreviousRestartsSong) SeekTo(0);
         else PlayCurrentOrStop(Queue.Previous());
     }
 
@@ -138,6 +144,9 @@ public sealed partial class PlayerViewModel : ObservableObject
         if (Volume > 0) (_volumeBeforeMute, Volume) = (Volume, 0);
         else Volume = _volumeBeforeMute;
     }
+
+    partial void OnCoverChanged(Bitmap? value) =>
+        CoverColors = value?.CreateScaledBitmap(new Avalonia.PixelSize(12, 3), BitmapInterpolationMode.HighQuality);
 
     partial void OnVolumeChanged(double value)
     {
@@ -182,6 +191,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     private void SetCurrentTrack(Track? track)
     {
         CurrentTrack = track;
+        OnPropertyChanged(nameof(NowPlayingText));
         CurrentTrackChanged?.Invoke();
     }
 

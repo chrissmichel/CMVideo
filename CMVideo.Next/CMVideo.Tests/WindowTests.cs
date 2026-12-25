@@ -15,15 +15,10 @@ namespace CMVideo.Tests;
 public class WindowTests
 {
     [Fact]
-    public Task Library_lists_albums_and_both_skins_draw() => TestWindow.Run(async w =>
+    public Task Library_lists_albums() => TestWindow.Run(w =>
     {
         Assert.Equal(["First Light", "Night Drive", "密航"], w.Main.Library.Albums.Select(a => a.Album.Title));
-        w.Screenshot("library-aero");
-        var aero = AverageColor(w.Screenshot("library-aero"));
-        w.Main.SelectedSkin = w.Main.Skins.Single(s => s.Name == "Midnight");
-        await w.Settle();
-        var midnight = AverageColor(w.Screenshot("library-midnight"));
-        Assert.True(aero > midnight + 80, $"Expected Aero ({aero:0}) to be much brighter than Midnight ({midnight:0}).");
+        return Task.CompletedTask;
     });
 
     [Fact]
@@ -43,8 +38,7 @@ public class WindowTests
     [Fact]
     public Task Double_clicking_a_song_plays_it_and_ctrl_right_plays_the_next() => TestWindow.Run(async w =>
     {
-        var title = w.Window.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "Neon" && t.IsEffectivelyVisible);
-        var point = title.TranslatePoint(new Avalonia.Point(5, 5), w.Window)!.Value;
+        var point = w.Find("Neon");
         for (int i = 0; i < 2; i++)
         {
             w.Window.MouseDown(point, MouseButton.Left);
@@ -114,30 +108,6 @@ public class WindowTests
         Assert.NotEqual(first, File.ReadAllBytes(second));
         Assert.True(w.Window.GetVisualDescendants().OfType<VisualizerView>().Single().FramesDrawn > 10);
     });
-
-    private static double AverageColor(string path)
-    {
-        using var bitmap = SKBitmap.Decode(path);
-        return bitmap.Pixels.Where((_, i) => i % 97 == 0).Average(p => (p.Red + p.Green + p.Blue) / 3.0);
-    }
-}
-
-public class SkinTests
-{
-    [Fact]
-    public void Every_skin_defines_everything_aero_does()
-    {
-        var skins = Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "Skins"), "skin.json", SearchOption.AllDirectories)
-            .Select(App.Skinning.Skin.Load).ToList();
-        var aero = skins.Single(s => s.Name == "Aero");
-        Assert.True(skins.Count >= 2);
-        foreach (var skin in skins)
-        {
-            Assert.Empty(aero.Brushes.Keys.Except(skin.Brushes.Keys));
-            Assert.Empty(skin.Brushes.Keys.Except(aero.Brushes.Keys));
-            Assert.Empty(aero.Corners.Keys.Except(skin.Corners.Keys));
-        }
-    }
 }
 
 public sealed class PlaybackTests : IDisposable

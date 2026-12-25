@@ -1,16 +1,18 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:CMVideo.App.ViewModels" xmlns:c="using:CMVideo.App.Controls" xmlns:lib="using:CMVideo.Core.Library"
              x:Class="CMVideo.App.Views.VideosView" x:DataType="vm:MainViewModel">
-  <Grid ColumnDefinitions="280,*">
+  <Grid ColumnDefinitions="Auto,*">
     <Border Background="{DynamicResource SidebarBackground}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,1,0">
-      <Grid RowDefinitions="Auto,*">
-        <TextBlock Classes="heading" Text="Videos" FontWeight="SemiBold" Margin="14,10,14,6" />
-        <ListBox Name="VideoList" Grid.Row="1" ItemsSource="{Binding Videos}" DoubleTapped="List_DoubleTapped" Margin="6,0,6,6">
+      <c:ZoomPanel Target="{Binding Zoom}">
+      <Grid RowDefinitions="Auto,*" Width="300">
+        <TextBlock Classes="heading" Text="Videos" FontWeight="SemiBold" Margin="20,18,20,10" />
+        <ListBox Name="VideoList" Grid.Row="1" ItemsSource="{Binding Videos}" DoubleTapped="List_DoubleTapped" Margin="10,0,10,10">
           <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="lib:VideoFile"><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" Margin="2,3" /></DataTemplate>
+            <DataTemplate x:DataType="lib:VideoFile"><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" Margin="2" /></DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
       </Grid>
+      </c:ZoomPanel>
     </Border>
     <Panel Grid.Column="1" Background="Black">
       <c:VideoSurface Player="{Binding VideoPlayer}" DoubleTapped="Surface_DoubleTapped" />

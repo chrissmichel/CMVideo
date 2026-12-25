@@ -1,0 +1,50 @@
+<!-- Windows Media Player's arrangement: seek bar on top, a capsule of buttons in the middle. -->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CMVideo.App.ViewModels" xmlns:c="using:CMVideo.App.Controls"
+             x:Class="CMVideo.App.Views.PlayerLayouts.OrbLayout" x:DataType="vm:PlayerViewModel">
+  <Grid RowDefinitions="22,76">
+    <c:SeekBar Margin="16,0" Thickness="{DynamicResource SeekThickness}" Value="{Binding PositionSeconds}" Maximum="{Binding DurationSeconds}"
+               ChosenCommand="{Binding SeekToCommand}" IsEnabled="{Binding HasMedia}" />
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,*">
+      <StackPanel Orientation="Horizontal" Spacing="14" Margin="18,0,14,10" VerticalAlignment="Center">
+        <Border Width="56" Height="56" BorderThickness="1" BorderBrush="{DynamicResource BorderColor}" BoxShadow="1 2 5 0 #50000000"
+                IsVisible="{Binding Cover, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <Image Source="{Binding Cover}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+        </Border>
+        <StackPanel VerticalAlignment="Center" Spacing="3" MaxWidth="340">
+          <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="muted" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ErrorText}" TextWrapping="Wrap" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+      </StackPanel>
+
+      <Panel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,0,10">
+        <Border Height="42" CornerRadius="{DynamicResource PillCorner}" BorderThickness="1" BorderBrush="{DynamicResource ButtonBorder}" Background="{DynamicResource ButtonFace}">
+          <Border CornerRadius="{DynamicResource PillCorner}" BorderThickness="1" BorderBrush="{DynamicResource Highlight}" />
+        </Border>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0" Spacing="5">
+          <ToggleButton Classes="flat" IsChecked="{Binding IsShuffling}" ToolTip.Tip="Shuffle"><Path Classes="glyph" Data="{StaticResource IconShuffle}" /></ToggleButton>
+          <Button Classes="flat" Classes.on="{Binding IsRepeatOn}" Command="{Binding CycleRepeatCommand}" ToolTip.Tip="{Binding RepeatTip}">
+            <Panel>
+              <Path Classes="glyph" Data="{StaticResource IconRepeat}" />
+              <TextBlock Text="1" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource TextColor}" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsRepeatOne}" />
+            </Panel>
+          </Button>
+          <Button Classes="flat" Command="{Binding StopCommand}" IsEnabled="{Binding HasMedia}" ToolTip.Tip="Stop"><Path Classes="glyph" Data="{StaticResource IconStop}" /></Button>
+          <Button Classes="flat" Width="44" Command="{Binding PreviousCommand}" ToolTip.Tip="Previous (Ctrl+Left)"><Path Classes="glyph" Data="{StaticResource IconPrevious}" /></Button>
+          <Button Classes="orb" Command="{Binding PlayPauseCommand}" ToolTip.Tip="Play or pause (Space)">
+            <Panel>
+              <Path Data="{StaticResource IconPlay}" Fill="{DynamicResource OrbGlyph}" Margin="4,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !IsPlaying}" />
+              <Path Data="{StaticResource IconPause}" Fill="{DynamicResource OrbGlyph}" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsPlaying}" />
+            </Panel>
+          </Button>
+          <Button Classes="flat" Width="44" Command="{Binding NextCommand}" ToolTip.Tip="Next (Ctrl+Right)"><Path Classes="glyph" Data="{StaticResource IconNext}" /></Button>
+          <Button Classes="flat" Command="{Binding ToggleMuteCommand}" ToolTip.Tip="Mute"><Path Classes="glyph" Data="{StaticResource IconVolume}" /></Button>
+          <c:SeekBar Width="94" Height="20" Value="{Binding Volume}" DragCommand="{Binding SetVolumeCommand}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Panel>
+
+      <TextBlock Grid.Column="2" Classes="muted" Text="{Binding TimeText}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="14,0,20,10" />
+    </Grid>
+  </Grid>
+</UserControl>

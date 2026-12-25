@@ -78,6 +78,13 @@ public sealed partial class NowPlayingViewModel : ObservableObject
 
     private async Task ShowArtistAsync(string artist, CancellationToken cancel)
     {
+        if (!_services.Settings.LookUpArtists)
+        {
+            _shownArtist = null;
+            (Biography, SourceName, SourceUrl, ArtistImage) = (null, null, null, null);
+            BiographyStatus = "Artist lookups are turned off in Settings.";
+            return;
+        }
         if (artist == _shownArtist) return;
         _shownArtist = null; // until this lookup finishes
         (Biography, SourceName, SourceUrl, ArtistImage) = (null, null, null, null);

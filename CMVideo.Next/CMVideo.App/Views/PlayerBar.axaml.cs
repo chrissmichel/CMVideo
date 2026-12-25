@@ -1,17 +1,38 @@
 using Avalonia.Controls;
-using CMVideo.App.ViewModels;
+using CMVideo.App.Skinning;
+using CMVideo.App.Views.PlayerLayouts;
 
 namespace CMVideo.App.Views;
 
+/// <summary>
+/// The player at the bottom. Its colors and its arrangement come from the player skin alone.
+/// To add an arrangement, make a view in PlayerLayouts and list it here; a skin picks it with "layout".
+/// </summary>
 public sealed partial class PlayerBar : UserControl
 {
-    public PlayerBar()
+    private static readonly Dictionary<string, Func<Control>> Layouts = new(StringComparer.OrdinalIgnoreCase)
     {
-        InitializeComponent();
-        // Seek once, on release: seeking on every pixel of a drag would stutter the sound.
-        Position.Chosen += seconds => Player?.SeekTo(seconds);
-        VolumeBar.Dragging += volume => { if (Player is { } p) p.Volume = volume; };
+        ["Orb"] = () => new OrbLayout(),
+        ["Strip"] = () => new StripLayout(),
+    };
+
+    private string? _shown;
+
+    public PlayerBar() => InitializeComponent();
+
+    public void UseSkins(SkinPart skins)
+    {
+        Resources = skins.Resources;
+        skins.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SkinPart.Current)) ShowLayout(skins.Current); };
+        ShowLayout(skins.Current);
     }
 
-    private PlayerViewModel? Player => DataContext as PlayerViewModel;
+    private void ShowLayout(Skin? skin)
+    {
+        if (skin is null) return;
+        string name = Layouts.ContainsKey(skin.Layout) ? skin.Layout : "Orb";
+        if (name == _shown) return;
+        _shown = name;
+        LayoutHost.Content = Layouts[name]();
+    }
 }

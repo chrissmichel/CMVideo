@@ -24,8 +24,14 @@ public sealed class AppServices : IDisposable
         Http = http ?? CreateHttpClient();
         Artists = new ArtistInfoService(Http, Database);
 
+        Audio.UseDevice(Settings.OutputDevice);
+
         string userSkins = Directory.CreateDirectory(Path.Combine(dataFolder, "Skins")).FullName;
+        UserSkinFolder = userSkins;
+        foreach (string part in new[] { "Library", "Player" }) Directory.CreateDirectory(Path.Combine(userSkins, part));
         Skins = new SkinManager(Path.Combine(AppContext.BaseDirectory, "Skins"), userSkins);
+        Skins.Library.Select(Settings.Skin);
+        Skins.Player.Select(Settings.PlayerSkin ?? Skins.Library.Current?.GoesWith);
     }
 
     public static string DefaultDataFolder => Path.Combine(
@@ -38,13 +44,13 @@ public sealed class AppServices : IDisposable
     public HttpClient Http { get; }
     public ArtistInfoService Artists { get; }
     public SkinManager Skins { get; }
+    public string UserSkinFolder { get; }
     public AudioPlayer Audio { get; } = new();
     public VideoPlayer Video { get; } = new();
 
     /// <summary>The folders to scan: the user's choice, or Music and Videos until they choose.</summary>
-    public IReadOnlyList<string> Folders => Settings.Folders.Count > 0
-        ? Settings.Folders
-        : [Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), Environment.GetFolderPath(Environment.SpecialFolder.MyVideos)];
+    public IReadOnlyList<string> Folders => Settings.Folders
+        ?? [Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), Environment.GetFolderPath(Environment.SpecialFolder.MyVideos)];
 
     public void SaveSettings() => Settings.Save(_settingsPath);
 

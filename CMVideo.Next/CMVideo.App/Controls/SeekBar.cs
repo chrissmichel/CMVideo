@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -19,6 +20,9 @@ public sealed class SeekBar : Control
     public static readonly StyledProperty<IBrush?> ThumbProperty = AvaloniaProperty.Register<SeekBar, IBrush?>(nameof(Thumb));
     public static readonly StyledProperty<IBrush?> OutlineProperty = AvaloniaProperty.Register<SeekBar, IBrush?>(nameof(Outline));
 
+    public static readonly StyledProperty<ICommand?> DragCommandProperty = AvaloniaProperty.Register<SeekBar, ICommand?>(nameof(DragCommand));
+    public static readonly StyledProperty<ICommand?> ChosenCommandProperty = AvaloniaProperty.Register<SeekBar, ICommand?>(nameof(ChosenCommand));
+
     private double? _dragValue;
 
     static SeekBar() => AffectsRender<SeekBar>(ValueProperty, MaximumProperty, ThicknessProperty, TrackProperty,
@@ -32,10 +36,11 @@ public sealed class SeekBar : Control
     public IBrush? Thumb { get => GetValue(ThumbProperty); set => SetValue(ThumbProperty, value); }
     public IBrush? Outline { get => GetValue(OutlineProperty); set => SetValue(OutlineProperty, value); }
 
-    /// <summary>The handle is moving under the pointer.</summary>
-    public event Action<double>? Dragging;
-    /// <summary>The user let go: this is the value they chose.</summary>
-    public event Action<double>? Chosen;
+    /// <summary>Runs with every new value while the handle moves. Suits volume and zoom.</summary>
+    public ICommand? DragCommand { get => GetValue(DragCommandProperty); set => SetValue(DragCommandProperty, value); }
+
+    /// <summary>Runs once, when the user lets go. Suits song position, where constant seeking would stutter.</summary>
+    public ICommand? ChosenCommand { get => GetValue(ChosenCommandProperty); set => SetValue(ChosenCommandProperty, value); }
 
     public override void Render(DrawingContext context)
     {
@@ -77,7 +82,7 @@ public sealed class SeekBar : Control
         if (_dragValue is not { } value) return;
         _dragValue = null;
         e.Pointer.Capture(null);
-        Chosen?.Invoke(value);
+        ChosenCommand?.Execute(value);
         InvalidateVisual();
     }
 
@@ -91,7 +96,7 @@ public sealed class SeekBar : Control
     private void Drag(double x)
     {
         _dragValue = Math.Clamp(x / Math.Max(1, Bounds.Width), 0, 1) * Maximum;
-        Dragging?.Invoke(_dragValue.Value);
+        DragCommand?.Execute(_dragValue.Value);
         InvalidateVisual();
     }
 }

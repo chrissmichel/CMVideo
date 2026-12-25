@@ -1,47 +1,77 @@
 using System.Globalization;
 using System.Text.Json;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
 
 namespace CMVideo.App.Skinning;
 
 /// <summary>
-/// A look for the whole app, read from a skin.json file. A brush is written as:
+/// A look for one part of the app, read from a .json file. A brush is written as:
 ///   "#336699"                                       one color
 ///   ["0 #FFFFFF", "1 #C0D0E0"]                      a top-to-bottom gradient
 ///   { "angle": 120, "stops": ["0 #FFF", "1 #CCC"] } a gradient at an angle (180 = downward)
-/// A skin may leave things out; whatever is missing comes from the Aero skin.
 /// </summary>
 public sealed class Skin
 {
+    private readonly Dictionary<string, object> _resources = [];
+
     public required string Name { get; init; }
-    public string Author { get; init; } = "";
     public required string FilePath { get; init; }
-    public Dictionary<string, IBrush> Brushes { get; } = [];
-    public Dictionary<string, CornerRadius> Corners { get; } = [];
-    public FontFamily? Font { get; private set; }
+
+    /// <summary>Library skins: whether system-drawn details should suit a dark background.</summary>
+    public bool IsDark { get; init; }
+
+    /// <summary>Library skins: the player skin to start with, until the user picks one.</summary>
+    public string? GoesWith { get; init; }
+
+    /// <summary>Player skins: which arrangement of controls to use. See PlayerBar.</summary>
+    public string Layout { get; init; } = "Orb";
+
+    /// <summary>Every color, corner and size in the skin, by the name the views use.</summary>
+    public IReadOnlyDictionary<string, object> Resources => _resources;
+
+    /// <summary>One entry by name, for the small pictures on the settings page. Null when the skin leaves it out.</summary>
+    public IBrush? this[string key] => _resources.GetValueOrDefault(key) as IBrush;
 
     public override string ToString() => Name;
+
+    /// <summary>Resources for the views. Anything this skin leaves out comes from the fallback.</summary>
+    public ResourceDictionary ToDictionary(Skin fallback)
+    {
+        var result = new ResourceDictionary();
+        foreach (var (key, value) in fallback._resources) result[key] = value;
+        foreach (var (key, value) in _resources) result[key] = value;
+        return result;
+    }
 
     public static Skin Load(string path)
     {
         var options = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
         using var json = JsonDocument.Parse(File.ReadAllText(path), options);
         var root = json.RootElement;
+        string? Text(string key) => root.TryGetProperty(key, out var value) ? value.GetString() : null;
+
         var skin = new Skin
         {
             FilePath = path,
-            Name = root.TryGetProperty("name", out var name) ? name.GetString()! : Path.GetFileName(Path.GetDirectoryName(path)!),
-            Author = root.TryGetProperty("author", out var author) ? author.GetString()! : ""
+            Name = Text("name") ?? Path.GetFileNameWithoutExtension(path),
+            IsDark = root.TryGetProperty("dark", out var dark) && dark.GetBoolean(),
+            GoesWith = Text("goesWith"),
+            Layout = Text("layout") ?? "Orb"
         };
-        if (root.TryGetProperty("font", out var font)) skin.Font = new FontFamily(font.GetString()!);
-        if (root.TryGetProperty("brushes", out var brushes))
-            foreach (var b in brushes.EnumerateObject())
-                skin.Brushes[b.Name] = ParseBrush(b.Value);
-        if (root.TryGetProperty("corners", out var corners))
-            foreach (var c in corners.EnumerateObject())
-                skin.Corners[c.Name] = new CornerRadius(c.Value.GetDouble());
+        if (Text("font") is { } font) skin._resources["SkinFont"] = new FontFamily(font);
+        skin.Read(root, "brushes", ParseBrush);
+        skin.Read(root, "corners", v => new CornerRadius(v.GetDouble()));
+        skin.Read(root, "numbers", v => v.GetDouble());
         return skin;
+    }
+
+    private void Read(JsonElement root, string group, Func<JsonElement, object> parse)
+    {
+        if (!root.TryGetProperty(group, out var items)) return;
+        foreach (var item in items.EnumerateObject())
+            _resources[item.Name] = parse(item.Value);
     }
 
     private static IBrush ParseBrush(JsonElement value) => value.ValueKind switch

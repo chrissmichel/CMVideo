@@ -13,18 +13,22 @@ public sealed partial class TrackRow(Track track) : ObservableObject
     public Track Track => track;
     public string Number => track.Number > 0 ? track.Number.ToString() : "";
     public string Length => PlayerViewModel.Format(track.Duration.TotalSeconds);
-    public string Size => $"{track.SizeBytes / 1048576.0:0.0} MB";
 }
 
-/// <summary>An album and its songs. The cover loads the first time the album scrolls into view.</summary>
+/// <summary>An album and its songs. The cover loads when the album scrolls into view.</summary>
 public sealed class AlbumRow(Album album, CoverLoader covers) : ObservableObject
 {
+    // Large covers add up, so only the most recently shown ones stay in memory.
+    private const int CoversKept = 60;
+    private static readonly LinkedList<AlbumRow> WithCover = new();
+
     private Bitmap? _cover;
     private bool _coverRequested;
 
     public Album Album => album;
-    public string Year => album.Year > 0 ? album.Year.ToString() : "";
     public IReadOnlyList<TrackRow> Tracks { get; } = album.Tracks.Select(t => new TrackRow(t)).ToList();
+    public string Details => string.Join("   ·   ", new[] { album.Artist, album.Year > 0 ? album.Year.ToString() : "", album.Genre }.Where(x => x.Length > 0));
+    public string Length => $"{Math.Max(1, Math.Round(album.Tracks.Sum(t => t.Duration.TotalMinutes))):0} min";
 
     public Bitmap? Cover
     {
@@ -42,7 +46,14 @@ public sealed class AlbumRow(Album album, CoverLoader covers) : ObservableObject
     private async Task LoadCoverAsync()
     {
         _cover = await covers.LoadThumbnailAsync(album.Tracks[0]);
+        if (_cover is null) return;
         OnPropertyChanged(nameof(Cover));
+
+        WithCover.AddLast(this);
+        if (WithCover.Count <= CoversKept) return;
+        var oldest = WithCover.First!.Value;
+        WithCover.RemoveFirst();
+        (oldest._cover, oldest._coverRequested) = (null, false); // loads again when next shown
     }
 }
 
@@ -65,6 +76,10 @@ public sealed partial class LibraryViewModel(AppServices services, PlayerViewMod
     [ObservableProperty] private IReadOnlyList<AlbumRow> _albums = [];
     [ObservableProperty] private string _searchText = "";
     [ObservableProperty] private string _statusText = "Loading your library...";
+    [ObservableProperty] private bool _hasNoMusic;
+
+    public int AlbumCount => _allAlbums.Count;
+    public int SongCount => _allAlbums.Sum(a => a.Album.Tracks.Count);
 
     public void Show(IReadOnlyList<Album> albums)
     {
@@ -123,8 +138,9 @@ public sealed partial class LibraryViewModel(AppServices services, PlayerViewMod
                         || a.Album.Tracks.Any(t => t.Title.Contains(search, ignoreCase)))
             .ToList();
 
+        HasNoMusic = _allAlbums.Count == 0;
         StatusText = Albums.Count > 0 ? ""
-            : _allAlbums.Count == 0 ? "No music found yet. Use Add folder to choose where your music is."
+            : _allAlbums.Count == 0 ? "No music found yet. Add the folder where you keep your music."
             : "Nothing matches your search.";
     }
 }

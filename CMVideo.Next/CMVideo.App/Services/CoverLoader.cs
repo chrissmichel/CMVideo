@@ -8,7 +8,7 @@ namespace CMVideo.App.Services;
 /// <summary>Loads album covers in the background. Small copies are kept on disk so lists fill quickly.</summary>
 public sealed class CoverLoader(string cacheFolder)
 {
-    private const int ThumbnailWidth = 220;
+    private const int ThumbnailWidth = 480;
     private readonly SemaphoreSlim _slots = new(4, 4);
 
     public Task<Bitmap?> LoadThumbnailAsync(Track track) => Task.Run(async () =>
@@ -16,7 +16,7 @@ public sealed class CoverLoader(string cacheFolder)
         await _slots.WaitAsync();
         try
         {
-            string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{track.Path}|{track.SizeBytes}")))[..32];
+            string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{track.Path}|{track.SizeBytes}|{ThumbnailWidth}")))[..32];
             string cached = Path.Combine(cacheFolder, key + ".png");
             if (File.Exists(cached))
                 return new Bitmap(cached);

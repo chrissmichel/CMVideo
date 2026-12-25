@@ -10,4 +10,6 @@
   <StreamGeometry x:Key="IconMinimize">M 0,8 H 10 V 9.5 H 0 Z</StreamGeometry>
   <StreamGeometry x:Key="IconMaximize">F0 M 0,0 H 10 V 10 H 0 Z M 1.2,2.4 V 8.8 H 8.8 V 2.4 Z</StreamGeometry>
   <StreamGeometry x:Key="IconClose">M 1,0 L 5,4 L 9,0 L 10,1 L 6,5 L 10,9 L 9,10 L 5,6 L 1,10 L 0,9 L 4,5 L 0,1 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconNote">M 6,0 L 16,-2 V 11 A 3,2.4 0 1 1 14,8.8 V 2.6 L 8,3.8 V 13 A 3,2.4 0 1 1 6,10.8 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconSettings">F0 M 6.40,2.63 L 6.71,0.51 L 9.29,0.51 L 9.60,2.63 L 10.66,3.07 L 12.39,1.79 L 14.21,3.61 L 12.93,5.34 L 13.37,6.40 L 15.49,6.71 L 15.49,9.29 L 13.37,9.60 L 12.93,10.66 L 14.21,12.39 L 12.39,14.21 L 10.66,12.93 L 9.60,13.37 L 9.29,15.49 L 6.71,15.49 L 6.40,13.37 L 5.34,12.93 L 3.61,14.21 L 1.79,12.39 L 3.07,10.66 L 2.63,9.60 L 0.51,9.29 L 0.51,6.71 L 2.63,6.40 L 3.07,5.34 L 1.79,3.61 L 3.61,1.79 L 5.34,3.07 Z M 8,5.4 A 2.6,2.6 0 1 0 8,10.6 A 2.6,2.6 0 1 0 8,5.4 Z</StreamGeometry>
 </ResourceDictionary>
