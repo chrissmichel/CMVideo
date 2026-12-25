@@ -1,0 +1,149 @@
+using CMVideo.Core.Artists;
+using Microsoft.Data.Sqlite;
+
+namespace CMVideo.Core.Library;
+
+/// <summary>What is stored about a file, so an unchanged file never has to be read again.</summary>
+public readonly record struct FileStamp(long SizeBytes, long ModifiedTicks);
+
+/// <summary>
+/// The SQLite file behind the app: the media library plus saved artist pages.
+/// Every method opens its own pooled connection, so it can be called from any thread.
+/// </summary>
+public sealed class AppDatabase
+{
+    private readonly string _connectionString;
+
+    public AppDatabase(string filePath)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(filePath))!);
+        _connectionString = new SqliteConnectionStringBuilder { DataSource = filePath }.ToString();
+
+        using var db = Open();
+        Execute(db, """
+            PRAGMA journal_mode = WAL;
+            CREATE TABLE IF NOT EXISTS tracks (
+                path TEXT PRIMARY KEY, title TEXT NOT NULL, artist TEXT NOT NULL, album TEXT NOT NULL,
+                genre TEXT NOT NULL, year INTEGER NOT NULL, disc INTEGER NOT NULL, number INTEGER NOT NULL,
+                duration_ms INTEGER NOT NULL, size INTEGER NOT NULL, modified INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS videos (
+                path TEXT PRIMARY KEY, title TEXT NOT NULL, size INTEGER NOT NULL, modified INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS artists (
+                name TEXT PRIMARY KEY, biography TEXT, image_url TEXT, source_name TEXT, source_url TEXT,
+                fetched INTEGER NOT NULL);
+            """);
+    }
+
+    public LibrarySnapshot LoadLibrary()
+    {
+        using var db = Open();
+        var tracks = new List<Track>();
+        using (var cmd = db.CreateCommand())
+        {
+            cmd.CommandText = "SELECT path,title,artist,album,genre,year,disc,number,duration_ms,size FROM tracks";
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                tracks.Add(new Track
+                {
+                    Path = r.GetString(0), Title = r.GetString(1), Artist = r.GetString(2), Album = r.GetString(3),
+                    Genre = r.GetString(4), Year = r.GetInt32(5), Disc = r.GetInt32(6), Number = r.GetInt32(7),
+                    Duration = TimeSpan.FromMilliseconds(r.GetInt64(8)), SizeBytes = r.GetInt64(9)
+                });
+            }
+        }
+
+        var videos = new List<VideoFile>();
+        using (var cmd = db.CreateCommand())
+        {
+            cmd.CommandText = "SELECT path,title,size FROM videos ORDER BY title COLLATE NOCASE";
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+                videos.Add(new VideoFile(r.GetString(0), r.GetString(1), r.GetInt64(2)));
+        }
+
+        return new LibrarySnapshot(tracks, videos);
+    }
+
+    public Dictionary<string, FileStamp> LoadStamps()
+    {
+        using var db = Open();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = "SELECT path,size,modified FROM tracks UNION ALL SELECT path,size,modified FROM videos";
+        var stamps = new Dictionary<string, FileStamp>(StringComparer.OrdinalIgnoreCase);
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+            stamps[r.GetString(0)] = new FileStamp(r.GetInt64(1), r.GetInt64(2));
+        return stamps;
+    }
+
+    /// <summary>Saves one scan's changes as a single transaction: either all of it lands or none.</summary>
+    public void ApplyScan(
+        IEnumerable<(Track Track, long Modified)> tracks,
+        IEnumerable<(VideoFile Video, long Modified)> videos,
+        IEnumerable<string> removedPaths)
+    {
+        using var db = Open();
+        using var tx = db.BeginTransaction();
+
+        foreach (var (t, modified) in tracks)
+        {
+            Execute(db, """
+                INSERT OR REPLACE INTO tracks VALUES ($path,$title,$artist,$album,$genre,$year,$disc,$number,$ms,$size,$mod)
+                """,
+                ("$path", t.Path), ("$title", t.Title), ("$artist", t.Artist), ("$album", t.Album),
+                ("$genre", t.Genre), ("$year", t.Year), ("$disc", t.Disc), ("$number", t.Number),
+                ("$ms", (long)t.Duration.TotalMilliseconds), ("$size", t.SizeBytes), ("$mod", modified));
+        }
+
+        foreach (var (v, modified) in videos)
+        {
+            Execute(db, "INSERT OR REPLACE INTO videos VALUES ($path,$title,$size,$mod)",
+                ("$path", v.Path), ("$title", v.Title), ("$size", v.SizeBytes), ("$mod", modified));
+        }
+
+        foreach (string path in removedPaths)
+            Execute(db, "DELETE FROM tracks WHERE path=$path; DELETE FROM videos WHERE path=$path;", ("$path", path));
+
+        tx.Commit();
+    }
+
+    public (ArtistPage Page, DateTimeOffset Fetched)? LoadArtist(string name)
+    {
+        using var db = Open();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = "SELECT biography,image_url,source_name,source_url,fetched FROM artists WHERE name=$name";
+        cmd.Parameters.AddWithValue("$name", name);
+        using var r = cmd.ExecuteReader();
+        if (!r.Read())
+            return null;
+
+        string? Text(int i) => r.IsDBNull(i) ? null : r.GetString(i);
+        return (new ArtistPage(name, Text(0), Text(1), Text(2), Text(3)),
+            DateTimeOffset.FromUnixTimeSeconds(r.GetInt64(4)));
+    }
+
+    public void SaveArtist(ArtistPage page, DateTimeOffset fetched)
+    {
+        using var db = Open();
+        Execute(db, "INSERT OR REPLACE INTO artists VALUES ($name,$bio,$image,$source,$url,$fetched)",
+            ("$name", page.Name), ("$bio", page.Biography), ("$image", page.ImageUrl),
+            ("$source", page.SourceName), ("$url", page.SourceUrl), ("$fetched", fetched.ToUnixTimeSeconds()));
+    }
+
+    private SqliteConnection Open()
+    {
+        var db = new SqliteConnection(_connectionString);
+        db.Open();
+        return db;
+    }
+
+    private static void Execute(SqliteConnection db, string sql, params (string Name, object? Value)[] args)
+    {
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = sql;
+        foreach (var (name, value) in args)
+            cmd.Parameters.AddWithValue(name, value ?? DBNull.Value);
+        cmd.ExecuteNonQuery();
+    }
+}

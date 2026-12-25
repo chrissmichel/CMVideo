@@ -1,0 +1,113 @@
+using Avalonia;
+using Avalonia.Headless;
+using Avalonia.Threading;
+using CMVideo.App.Services;
+using CMVideo.App.ViewModels;
+using CMVideo.App.Views;
+using Microsoft.Data.Sqlite;
+
+namespace CMVideo.Tests;
+
+/// <summary>
+/// Runs the real window off-screen with a small made-up library in a temporary folder, no
+/// internet and the volume at zero. Pictures are saved to the "screenshots" folder.
+/// </summary>
+public sealed class TestWindow : IDisposable
+{
+    private static readonly Lazy<HeadlessUnitTestSession> Session = new(() => HeadlessUnitTestSession.StartNew(typeof(TestWindow), AvaloniaTestIsolationLevel.PerAssembly));
+
+    // Found by name by the headless session.
+    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App.App>()
+        .UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+
+    public static readonly string ScreenshotFolder = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "screenshots")).FullName;
+
+    private readonly string _root = Directory.CreateTempSubdirectory("cmvideo-ui-").FullName;
+    private readonly AppServices _services;
+
+    private TestWindow(FakeWebHandler web)
+    {
+        string music = Directory.CreateDirectory(Path.Combine(_root, "music")).FullName;
+        foreach (var (artist, album, genre, year, songs) in new[]
+        {
+            ("佐井好子", "密航", "Psychedelic Folk", 1976u, new[] { "鏡地獄", "春", "絹之道", "人のいない島", "漂流船" }),
+            ("Test Band", "First Light", "Rock", 1999u, new[] { "Opening", "Second Song", "A Rather Long Song Title That Has To Be Shortened Somewhere Along The Way To Fit", "Last" }),
+            ("Test Band", "Night Drive", "Electronic", 2004u, new[] { "Neon", "Motorway" }),
+        })
+        {
+            string folder = Directory.CreateDirectory(Path.Combine(music, album)).FullName;
+            for (int i = 0; i < songs.Length; i++)
+            {
+                string path = Path.Combine(folder, $"{i + 1}.wav");
+                TestAudio.WriteWav(path, 3);
+                using var file = TagLib.File.Create(path);
+                (file.Tag.Title, file.Tag.Album, file.Tag.Year, file.Tag.Track) = (songs[i], album, year, (uint)i + 1);
+                (file.Tag.Performers, file.Tag.Genres) = ([artist], [genre]);
+                file.Save();
+            }
+        }
+
+        string data = Path.Combine(_root, "data");
+        Directory.CreateDirectory(data);
+        new AppSettings { Volume = 0, Folders = [music] }.Save(Path.Combine(data, "settings.json"));
+        _services = new AppServices(data, new HttpClient(web));
+        _services.Skins.Apply("Aero");
+        Main = new MainViewModel(_services);
+        Window = new MainWindow { DataContext = Main, Width = 1280, Height = 800 };
+        Window.Show();
+    }
+
+    public MainViewModel Main { get; }
+    public MainWindow Window { get; }
+    public AppServices Services => _services;
+
+    public static Task Run(Func<TestWindow, Task> test, FakeWebHandler? web = null) => Session.Value.Dispatch(async () =>
+    {
+        using var window = new TestWindow(web ?? new FakeWebHandler());
+        await window.Main.LoadAsync();
+        await window.Settle();
+        await test(window);
+        return true;
+    }, CancellationToken.None);
+
+    /// <summary>Lets background work finish and draws a few frames.</summary>
+    public async Task Settle(int frames = 10)
+    {
+        for (int i = 0; i < frames; i++)
+        {
+            await Task.Delay(30);
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
+    }
+
+    public string Screenshot(string name)
+    {
+        string path = Path.Combine(ScreenshotFolder, name + ".png");
+        using var frame = Window.CaptureRenderedFrame() ?? throw new InvalidOperationException("Nothing was drawn.");
+        using var file = File.Create(path);
+        frame.Save(file, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+        return path;
+    }
+
+    public void Dispose()
+    {
+        Window.Close();
+        _services.Dispose();
+        SqliteConnection.ClearAllPools();
+        try { Directory.Delete(_root, recursive: true); }
+        catch (IOException) { /* a cover may still be loading; the temp folder is cleaned later */ }
+    }
+}
+
+public sealed class FakeWebHandler : HttpMessageHandler
+{
+    public Func<string, string?> Reply { get; set; } = _ => null;
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
+    {
+        string? body = Reply(request.RequestUri!.AbsoluteUri);
+        return Task.FromResult(new HttpResponseMessage(body is null ? System.Net.HttpStatusCode.NotFound : System.Net.HttpStatusCode.OK)
+            { Content = new StringContent(body ?? "") });
+    }
+}

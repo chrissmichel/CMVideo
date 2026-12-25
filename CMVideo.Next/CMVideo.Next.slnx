@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="CMVideo.App/CMVideo.App.csproj" />
+  <Project Path="CMVideo.Core/CMVideo.Core.csproj" />
+  <Project Path="CMVideo.Tests/CMVideo.Tests.csproj" />
+</Solution>

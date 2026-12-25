@@ -1,0 +1,50 @@
+{
+  // Glossy light blue, in the spirit of Windows Media Player 12.
+  "name": "Aero",
+  "author": "CMVideo",
+  "font": "Segoe UI",
+  "corners": { "ButtonCorner": 3, "PillCorner": 21, "PanelCorner": 2 },
+  "brushes": {
+    "WindowBackground": "#DCE8F5",
+    "TitleBarBackground": ["0 #F4F8FD", "1 #E3EDF9"],
+    "ToolbarBackground": ["0 #E6F0FB", "0.48 #D3E2F4", "0.5 #C6D9F0", "1 #DCE9F8"],
+    "SidebarBackground": ["0 #F3F8FD", "1 #DBE8F5"],
+    "ContentBackground": { "angle": 125, "stops": ["0 #FFFFFF", "0.35 #F6FAFE", "0.52 #DDEAF6", "0.60 #F7FBFF", "0.68 #D8E7F4", "1 #E9F2FA"] },
+    "PlayerBarBackground": ["0 #F2F7FD", "0.45 #DCE8F6", "0.47 #CBDCF0", "1 #E2EDF9"],
+    "PanelBackground": "#F4F9FE",
+    "BorderColor": "#9DB6D3",
+    "DividerLine": "#8FAEDB",
+    "Highlight": "#D0FFFFFF",
+
+    "TextColor": "#14202E",
+    "TextMuted": "#5B6B7F",
+    "TextHeading": "#1F3F97",
+    "AccentColor": "#2477D4",
+
+    "RowHover": ["0 #60E8F4FF", "1 #90C9E3FB"],
+    "RowSelected": ["0 #DDEFFD", "1 #B4DAF9"],
+    "RowSelectedBorder": "#5AA5DE",
+    "PlayingText": "#0B57B4",
+
+    "TabFace": "#00FFFFFF",
+    "TabSelected": ["0 #FFFFFF", "0.5 #EAF3FC", "0.52 #D9E8F8", "1 #F3F9FF"],
+    "ScrollThumb": "#8FA9C6",
+    "InputBackground": "#F8FCFF",
+
+    "ButtonFace": ["0 #FBFDFF", "0.48 #E2ECF7", "0.5 #C9D9EB", "1 #E4EEF9"],
+    "ButtonHover": ["0 #FFFFFF", "0.48 #D9EDFD", "0.5 #A9D5F7", "1 #D5F1FF"],
+    "ButtonPressed": ["0 #9FC4E4", "1 #C7E2F6"],
+    "ButtonBorder": "#7F99B8",
+    "GlyphColor": "#2C5F9E",
+
+    "OrbFace": ["0 #7FB2EC", "0.48 #2E6FC4", "0.5 #0B3F97", "0.8 #1767C9", "1 #59C6FF"],
+    "OrbHover": ["0 #A9D0FA", "0.48 #4A90E4", "0.5 #1557B8", "0.8 #2E8CEC", "1 #8FE4FF"],
+    "OrbRing": ["0 #FFFFFF", "0.5 #B7C7DA", "1 #7088A6"],
+    "OrbGloss": ["0 #D8FFFFFF", "1 #18FFFFFF"],
+    "OrbGlyph": "#FFFFFF",
+
+    "SliderTrack": ["0 #93A9C4", "1 #D9E5F3"],
+    "SliderFill": ["0 #8CD0FB", "0.5 #2F8FE0", "1 #1C6FC2"],
+    "SliderThumb": ["0 #FFFFFF", "0.5 #C3DCF6", "1 #6FA5DE"]
+  }
+}
