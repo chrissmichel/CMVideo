@@ -20,6 +20,7 @@ public sealed class AppServices : IDisposable
         Directory.CreateDirectory(dataFolder);
         _settingsPath = Path.Combine(dataFolder, "settings.json");
         Settings = AppSettings.Load(_settingsPath);
+        LastSong = new LastSongFile(Path.Combine(dataFolder, "last-song.json"));
         Shortcuts = new Shortcuts(Settings);
         Database = new AppDatabase(Path.Combine(dataFolder, "library.db"));
         Scanner = new LibraryScanner(Database);
@@ -64,6 +65,7 @@ public sealed class AppServices : IDisposable
     }
 
     public AppSettings Settings { get; }
+    public LastSongFile LastSong { get; }
     public Shortcuts Shortcuts { get; }
     public AppDatabase Database { get; }
     public LibraryScanner Scanner { get; }

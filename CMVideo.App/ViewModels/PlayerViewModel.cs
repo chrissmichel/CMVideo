@@ -17,6 +17,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     private readonly DispatcherTimer _clock;
     private ITransport _active;
     private double _volumeBeforeMute = 0.7;
+    private long _lastSaved;
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(NowPlayingText))] private string _title = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(NowPlayingText))] private string _subtitle = "";
@@ -89,6 +90,27 @@ public sealed partial class PlayerViewModel : ObservableObject
         PlayCurrentOrStop(Queue.Current);
     }
 
+    /// <summary>Shows the song of last time, paused where it was. Nothing is opened until the user presses play.</summary>
+    /// <param name="find">Finds a song by its path, or returns null when it is gone.</param>
+    public void Restore(LastSong last, Func<string, Track?> find)
+    {
+        if (HasMedia || !Queue.Load(last.Queue, find) || Queue.Current is not { } track) return;
+        double end = track.Duration.TotalSeconds, at = last.Seconds > 0 && (end <= 0 || last.Seconds < end - 1) ? last.Seconds : 0;
+        Begin(_services.Audio, track.Title, track.Artist);
+        _services.Audio.Prepare(track.Path, TimeSpan.FromSeconds(at));
+        (IsPlaying, DurationSeconds, PositionSeconds) = (false, end, at);
+        OnPropertyChanged(nameof(IsShuffling));
+        RepeatChanged();
+        ShowTrack(track);
+    }
+
+    /// <summary>Writes down what is playing and where, for the next start.</summary>
+    public Task RememberAsync()
+    {
+        _lastSaved = Environment.TickCount64;
+        return CurrentTrack is not null && Queue.Save() is { } queue ? _services.LastSong.Save(new LastSong(queue, PositionSeconds)) : Task.CompletedTask;
+    }
+
     public void PlayQueueItem(int index)
     {
         Queue.JumpTo(index);
@@ -128,6 +150,7 @@ public sealed partial class PlayerViewModel : ObservableObject
 
     public void PlayVideo(VideoFile video)
     {
+        _ = RememberAsync(); // the song, as videos aren't remembered
         Loop.Clear();
         _services.Audio.Stop();
         SetCurrentTrack(null);
@@ -157,6 +180,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         if (_active.IsPlaying) _active.Pause();
         else _active.Resume();
         IsPlaying = _active.IsPlaying;
+        if (!IsPlaying) _ = RememberAsync();
     }
 
     [RelayCommand(CanExecute = nameof(HasTrack))]
@@ -187,6 +211,11 @@ public sealed partial class PlayerViewModel : ObservableObject
             RepeatMode.All => RepeatMode.One,
             _ => RepeatMode.Off
         };
+        RepeatChanged();
+    }
+
+    private void RepeatChanged()
+    {
         OnPropertyChanged(nameof(IsRepeatOn));
         OnPropertyChanged(nameof(IsRepeatOne));
         OnPropertyChanged(nameof(RepeatTip));
@@ -214,6 +243,8 @@ public sealed partial class PlayerViewModel : ObservableObject
         Loop.Clear();
         if (track is null)
         {
+            PositionSeconds = 0;
+            _ = RememberAsync(); // the last song, from its beginning
             _services.Audio.Stop();
             _clock.Stop();
             (HasMedia, IsPlaying, Title, Subtitle, Cover, TimesText) = (false, false, "", "", null, "");
@@ -225,6 +256,12 @@ public sealed partial class PlayerViewModel : ObservableObject
         Begin(_services.Audio, track.Title, track.Artist);
         DurationSeconds = track.Duration.TotalSeconds;
         _services.Audio.Play(track.Path);
+        ShowTrack(track);
+        _ = RememberAsync();
+    }
+
+    private void ShowTrack(Track track)
+    {
         SetCurrentTrack(track);
         _ = ShowCoverAsync(track);
         _ = ShowGraphAsync(track);
@@ -282,5 +319,6 @@ public sealed partial class PlayerViewModel : ObservableObject
         if (_active.Duration > TimeSpan.Zero) DurationSeconds = _active.Duration.TotalSeconds;
         PositionSeconds = _active.Position.TotalSeconds;
         TimesText = $"{PositionText} / {DurationText}";
+        if (IsPlaying && Environment.TickCount64 - _lastSaved > 10_000) _ = RememberAsync(); // in case the app never gets to close
     }
 }

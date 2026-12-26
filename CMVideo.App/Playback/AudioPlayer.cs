@@ -18,6 +18,7 @@ public sealed class AudioPlayer(Func<string?, IWavePlayer>? openOutput = null) :
     private double _volume = 0.7;
     private string? _deviceId;
     private volatile LoopRange? _loop;
+    private volatile Waiting? _waiting; // while no file is open
 
     public SpectrumAnalyzer Spectrum { get; } = new();
 
@@ -26,7 +27,7 @@ public sealed class AudioPlayer(Func<string?, IWavePlayer>? openOutput = null) :
     public event Action<string>? Failed;
 
     public bool IsPlaying => _wantsToPlay;
-    public TimeSpan Position => _session?.Source.Position ?? TimeSpan.Zero;
+    public TimeSpan Position => _session?.Source.Position ?? _waiting?.Position ?? TimeSpan.Zero;
     public TimeSpan Duration => _session?.Source.Duration ?? TimeSpan.Zero;
 
     public double Volume
@@ -50,15 +51,25 @@ public sealed class AudioPlayer(Func<string?, IWavePlayer>? openOutput = null) :
         });
     }
 
-    public void Play(string path)
+    /// <summary>Gets a song ready at some place without opening the file. Resume then plays it from there.</summary>
+    public void Prepare(string path, TimeSpan position)
+    {
+        Stop();
+        _waiting = new Waiting(path, position);
+    }
+
+    public void Play(string path) => Play(path, TimeSpan.Zero);
+
+    private void Play(string path, TimeSpan position)
     {
         int request = Interlocked.Increment(ref _latestRequest);
         _wantsToPlay = true;
+        _waiting = new Waiting(path, position); // so that the time doesn't jump to zero while the file opens
         Post(() =>
         {
             // Pressing Next quickly queues several requests; only the newest is worth opening.
             if (request != Volatile.Read(ref _latestRequest)) return;
-            Open(path, TimeSpan.Zero);
+            Open(path, position);
         });
     }
 
@@ -107,7 +118,11 @@ public sealed class AudioPlayer(Func<string?, IWavePlayer>? openOutput = null) :
 
     public void Resume()
     {
-        if (_session is null) return;
+        if (_session is null)
+        {
+            if (_waiting is { } song) Play(song.Path, song.Position);
+            return;
+        }
         _wantsToPlay = true;
         Post(() => { if (_wantsToPlay) _session?.Output.Play(); });
     }
@@ -116,10 +131,15 @@ public sealed class AudioPlayer(Func<string?, IWavePlayer>? openOutput = null) :
     {
         Interlocked.Increment(ref _latestRequest);
         _wantsToPlay = false;
+        _waiting = null;
         Post(CloseSession);
     }
 
-    public void Seek(TimeSpan position) => Post(() => _session?.Source.Seek(position));
+    public void Seek(TimeSpan position)
+    {
+        if (_waiting is { } song) _waiting = song with { Position = position };
+        Post(() => _session?.Source.Seek(position));
+    }
 
     public void Dispose()
     {
@@ -159,5 +179,6 @@ public sealed class AudioPlayer(Func<string?, IWavePlayer>? openOutput = null) :
     // Hearing is roughly logarithmic; squaring makes the slider feel even.
     private static float GainFor(double volume) => (float)(volume * volume);
 
+    private sealed record Waiting(string Path, TimeSpan Position);
     private sealed record Session(SongSource Source, IWavePlayer Output);
 }
