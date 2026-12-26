@@ -48,7 +48,7 @@ Artist info comes from [MusicBrainz](https://musicbrainz.org), [TheAudioDB](http
 [Wikipedia](https://www.wikipedia.org), and lyrics from [LRCLIB](https://lrclib.net).
 
 ## Note
-**Claude was used to rewrite the xaml from the old WPF iteration of the app when moving this to Avalonia.**
+**Claude was used to rewrite the xaml from the old WinUI iteration of the app when moving this to Avalonia.**
 
 ## License
 
