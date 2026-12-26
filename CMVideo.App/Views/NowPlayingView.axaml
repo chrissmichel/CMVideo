@@ -6,7 +6,8 @@
       <fx:VisualizerView EffectProgram="{Binding SelectedEffect}" Spectrum="{Binding Spectrum}" Accent="{DynamicResource AccentColor}" />
 
       <c:ZoomPanel Target="{Binding $parent[Window].((vm:MainViewModel)DataContext).Zoom, FallbackValue=1}" HorizontalAlignment="Left">
-      <Grid RowDefinitions="*,Auto" Width="430" Margin="28" IsVisible="{Binding Track, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Border Padding="28">
+      <Grid RowDefinitions="*,Auto" Width="430" IsVisible="{Binding Track, Converter={x:Static ObjectConverters.IsNotNull}}">
         <Border Background="#66000000" CornerRadius="{DynamicResource PanelCorner}" Padding="22,20">
           <Grid RowDefinitions="Auto,Auto,*,Auto">
             <TextBlock Text="{Binding Track.Artist}" Foreground="White" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" />
@@ -26,6 +27,7 @@
           <Image Source="{Binding Portrait}" Stretch="UniformToFill" />
         </Border>
       </Grid>
+      </Border>
       </c:ZoomPanel>
 
       <TextBlock Text="Play a song to see its artist here." Foreground="#C0FFFFFF" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"
