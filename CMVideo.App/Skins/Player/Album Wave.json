@@ -1,0 +1,34 @@
+{
+  // The song's own loudness is the seek bar. Names with an @ are live colors (see Library/Album.json).
+  "name": "Album Wave",
+  "author": "CMVideo",
+  "layout": "Wave",
+  "corners": { "ButtonCorner": 0, "PillCorner": 0 },
+  "numbers": { "SeekThickness": 4, "ArtworkTint": 0 },
+  "brushes": {
+    "PlayerBarBackground": "@bar",
+    "BorderColor": "@bar",
+    "Highlight": "Transparent",
+    "PanelBackground": "@bar",
+    "TextColor": "@barInk",
+    "TextMuted": "@barInk",
+    "ErrorText": "@barInk",
+    "GlyphColor": "@barInk",
+    "RowHover": "Transparent",
+    "RowSelected": "@barQuiet",
+    "ButtonFace": "Transparent",
+    "ButtonBorder": "Transparent",
+    "OrbFace": "@barInk",
+    "OrbHover": "@barInk",
+    "OrbRing": "Transparent",
+    "OrbGloss": "Transparent",
+    "OrbGlyph": "@bar",
+    "SliderTrack": "@barQuiet",
+    "SliderFill": "@barInk",
+    "SliderThumb": "@barInk",
+    "GraphQuiet": "@barQuiet",
+    "GraphPlayed": "@barInk",
+    "NumberFace": "@number",
+    "NumberInk": "@numberInk"
+  }
+}

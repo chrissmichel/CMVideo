@@ -1,0 +1,62 @@
+<!-- The default arrangement: the cover at the edge, and the song's own shape as the seek bar. -->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CMVideo.App.ViewModels" xmlns:c="using:CMVideo.App.Controls" xmlns:pl="using:CMVideo.App.Views.PlayerLayouts"
+             x:Class="CMVideo.App.Views.PlayerLayouts.WaveLayout" x:DataType="vm:PlayerViewModel" Foreground="{DynamicResource TextColor}">
+  <Grid Name="Row" ColumnDefinitions="Auto,Auto,2*,Auto,6*,Auto,Auto,Auto" Height="72">
+    <Grid.Styles>
+      <Style Selector="TextBlock"><Setter Property="VerticalAlignment" Value="Center" /></Style>
+      <Style Selector="Button.icon, ToggleButton.icon"><Setter Property="Width" Value="36" /><Setter Property="Height" Value="44" /></Style>
+    </Grid.Styles>
+
+    <Panel IsVisible="{Binding !IsSlim}">
+      <Button Name="CoverButton" Classes="bare" Width="72" Height="72" Click="Cover_Click" ToolTip.Tip="Open the album" IsVisible="{Binding HasTrack}" Background="{DynamicResource GraphQuiet}">
+        <Image Source="{Binding Cover}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+      </Button>
+    </Panel>
+
+    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="16,0" VerticalAlignment="Center">
+      <Button Classes="flat" Width="44" Height="44" Command="{Binding PreviousCommand}" c:KeyTip.Text="Previous" c:KeyTip.Action="PreviousSong"><Path Classes="glyph flat" Data="{StaticResource IconFlatPrevious}" /></Button>
+      <Button Classes="round" Background="{DynamicResource OrbFace}" Command="{Binding PlayPauseCommand}" c:KeyTip.Text="Play or pause" c:KeyTip.Action="PlayPause">
+        <Panel>
+          <Path Classes="flat" Classes.shown="{Binding !IsPlaying}" Data="{StaticResource IconFlatPlay}" Fill="{DynamicResource OrbGlyph}" />
+          <Path Classes="flat" Classes.shown="{Binding IsPlaying}" Data="{StaticResource IconFlatPause}" Fill="{DynamicResource OrbGlyph}" />
+        </Panel>
+      </Button>
+      <Button Classes="flat" Width="44" Height="44" Command="{Binding NextCommand}" c:KeyTip.Text="Next" c:KeyTip.Action="NextSong"><Path Classes="glyph flat" Data="{StaticResource IconFlatNext}" /></Button>
+    </StackPanel>
+
+    <Button Name="TitleButton" Grid.Column="2" Classes="bare" MaxWidth="260" HorizontalAlignment="Left" VerticalAlignment="Center" ToolTip.Tip="Open Now Playing"
+            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenNowPlayingCommand}">
+      <StackPanel Name="Titles">
+        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+        <TextBlock Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
+    </Button>
+    <TextBlock Grid.Column="2" Grid.ColumnSpan="3" Text="{Binding Error}" Foreground="{DynamicResource ErrorText}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+
+    <Panel Name="PositionPart" ClipToBounds="True" Grid.Column="3" IsVisible="{Binding !IsSlim}">
+      <TextBlock Classes="time" Text="{Binding PositionText}" MinWidth="44" Margin="16,0,0,0" TextAlignment="Right" IsVisible="{Binding HasMedia}" />
+    </Panel>
+    <Panel Grid.Column="4" IsVisible="{Binding !IsSlim}">
+      <c:SongGraph Name="Graph" Height="44" Margin="16,0" VerticalAlignment="Center" Unit="Time" Heights="{Binding Heights}" Loop="{Binding Loop}" Value="{Binding PositionSeconds}" Maximum="{Binding DurationSeconds}"
+                   ChosenCommand="{Binding SeekToCommand}" IsVisible="{Binding HasMedia}" />
+    </Panel>
+    <Panel Grid.Column="5">
+      <Panel Name="DurationPart" ClipToBounds="True" IsVisible="{Binding !IsSlim}"><TextBlock Classes="time" Text="{Binding DurationText}" MinWidth="40" IsVisible="{Binding HasMedia}" /></Panel>
+      <TextBlock Classes="time" Text="{Binding PositionOfDuration}" IsVisible="{Binding IsSlim}" />
+    </Panel>
+
+    <StackPanel Grid.Column="6" Orientation="Horizontal" Margin="16,0,8,0" VerticalAlignment="Center">
+      <ToggleButton Classes="flat icon" IsChecked="{Binding IsShuffling}" ToolTip.Tip="Shuffle"><Path Classes="glyph" Data="{StaticResource IconShuffle}" /></ToggleButton>
+      <Button Classes="flat icon" Classes.on="{Binding IsRepeatOn}" Command="{Binding CycleRepeatCommand}" ToolTip.Tip="{Binding RepeatTip}">
+        <Panel>
+          <Path Classes="glyph" Data="{StaticResource IconRepeat}" />
+          <TextBlock Text="1" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center" IsVisible="{Binding IsRepeatOne}" />
+        </Panel>
+      </Button>
+      <pl:LoopButton />
+      <pl:SideButtons />
+    </StackPanel>
+    <c:VolumeRamp Name="Volume" Grid.Column="7" Width="100" Height="44" Margin="0,0,16,0" VerticalAlignment="Center" Unit="Percent" Value="{Binding Volume}" DragCommand="{Binding SetVolumeCommand}" AutomationProperties.Name="Volume" />
+  </Grid>
+</UserControl>

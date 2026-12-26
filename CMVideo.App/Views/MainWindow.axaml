@@ -1,0 +1,52 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:CMVideo.App.ViewModels" xmlns:v="using:CMVideo.App.Views"
+        x:Class="CMVideo.App.Views.MainWindow" x:DataType="vm:MainViewModel"
+        Title="CMVideo" Width="1280" Height="800" MinWidth="860" MinHeight="520"
+        WindowStartupLocation="CenterScreen" WindowDecorations="BorderOnly" ExtendClientAreaToDecorationsHint="True">
+  <Panel>
+    <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding !IsAlbum}">
+
+      <!-- One slim bar holds everything. Empty parts of it move the window. -->
+      <Border Name="TopBar" Background="{DynamicResource ToolbarBackground}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+        <Panel Height="{DynamicResource TopBarHeight}">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0">
+            <RadioButton Classes="tab" Content="Music" IsChecked="{Binding IsMusic}" />
+            <RadioButton Classes="tab" Content="Now Playing" IsChecked="{Binding IsNowPlaying}" />
+            <RadioButton Classes="tab" Content="Videos" IsChecked="{Binding IsVideos}" />
+          </StackPanel>
+          <TextBox Name="SearchBox" Classes="slim" Width="440" PlaceholderText="Search songs, albums and artists" Text="{Binding SearchText}" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBox.InnerLeftContent><Path Classes="line" Data="{StaticResource IconSearch}" Width="17" Height="17" Margin="2,0,10,0" /></TextBox.InnerLeftContent>
+          </TextBox>
+          <TextBlock Name="ScanNote" Classes="muted" Text="Checking for new files..." FontSize="13" Margin="0,0,148,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+                     IsVisible="{Binding IsScanning}" IsHitTestVisible="False" />
+        </Panel>
+      </Border>
+
+      <!-- Pages stay loaded and are only hidden, so switching tabs is instant. -->
+      <Panel Name="Pages" Grid.Row="1">
+        <v:LibraryView Name="LibraryPage" DataContext="{Binding Library}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsMusic}" />
+        <v:SongView Name="SongPage" DataContext="{Binding NowPlaying}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowsSong}" />
+        <v:NowPlayingView DataContext="{Binding NowPlaying}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowsVisualization}" />
+        <v:VideosView IsVisible="{Binding IsVideos}" />
+        <v:SettingsView DataContext="{Binding Settings}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsSettings}" />
+      </Panel>
+      <v:QueueView Name="QueuePanel" Grid.Row="1" HorizontalAlignment="Right" DataContext="{Binding Queue}" />
+
+      <v:PlayerBar Name="PlayerBar" Grid.Row="2" DataContext="{Binding Player}" />
+    </Grid>
+
+    <v:AlbumView Name="AlbumPage" DataContext="{Binding AlbumPage}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsAlbum}" />
+
+    <!-- What just happened, for a moment -->
+    <v:NoteBlock Name="NoteBlock" DataContext="{Binding Note}" Margin="24,0,24,96" />
+
+    <StackPanel Name="WindowButtons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+      <Button Classes="flat caption" Click="Minimize_Click" ToolTip.Tip="Minimize"><Path Classes="glyph" Data="{StaticResource IconMinimize}" /></Button>
+      <Button Classes="flat caption" Click="Maximize_Click" ToolTip.Tip="Maximize or restore"><Path Classes="glyph" Data="{StaticResource IconMaximize}" /></Button>
+      <Button Classes="flat caption close" Click="Close_Click" ToolTip.Tip="Close"><Path Classes="glyph" Data="{StaticResource IconClose}" /></Button>
+    </StackPanel>
+
+    <!-- The cover on its way between a page and the album it opens. -->
+    <Canvas IsHitTestVisible="False"><Image Name="Flyer" Stretch="UniformToFill" IsVisible="False" RenderOptions.BitmapInterpolationMode="HighQuality" /></Canvas>
+  </Panel>
+</Window>

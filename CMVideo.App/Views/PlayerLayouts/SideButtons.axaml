@@ -1,0 +1,11 @@
+<!-- What opens beside the player: the queue, and the mini player. -->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CMVideo.App.ViewModels" xmlns:c="using:CMVideo.App.Controls"
+             x:Class="CMVideo.App.Views.PlayerLayouts.SideButtons" x:DataType="vm:PlayerViewModel">
+  <StackPanel Orientation="Horizontal">
+    <Button Name="QueueButton" Classes="flat icon" Classes.on="{Binding $parent[Window].((vm:MainViewModel)DataContext).Queue.IsOpen, FallbackValue=False}" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).Queue.ToggleCommand}"
+            c:KeyTip.Text="Queue" c:KeyTip.Action="Queue" AutomationProperties.Name="Queue"><Path Classes="line" Data="{StaticResource IconQueue}" Width="18" Height="18" /></Button>
+    <Button Name="MiniButton" Classes="flat icon" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ToggleMiniCommand}"
+            c:KeyTip.Text="Mini player" c:KeyTip.Action="MiniPlayer" AutomationProperties.Name="Mini player"><Path Classes="line" Data="{StaticResource IconMini}" Width="18" Height="18" /></Button>
+  </StackPanel>
+</UserControl>

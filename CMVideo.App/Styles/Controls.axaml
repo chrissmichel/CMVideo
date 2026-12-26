@@ -1,0 +1,479 @@
+<!-- Shapes and behavior of the shared controls. Every color comes from the current skin. -->
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:CMVideo.App.Controls">
+
+  <Style Selector="Window">
+    <Setter Property="FontFamily" Value="{DynamicResource SkinFont}" />
+    <Setter Property="FontWeight" Value="{DynamicResource SkinFontWeight}" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="Background" Value="{DynamicResource WindowBackground}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+  </Style>
+  <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="{DynamicResource TextMuted}" /></Style>
+  <Style Selector="TextBlock.heading"><Setter Property="Foreground" Value="{DynamicResource TextHeading}" /></Style>
+  <Style Selector="Path.glyph">
+    <Setter Property="Fill" Value="{DynamicResource GlyphColor}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Path.line">
+    <Setter Property="Stroke" Value="{DynamicResource GlyphColor}" />
+    <Setter Property="StrokeThickness" Value="1.5" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Path.flat"><Setter Property="Width" Value="22" /><Setter Property="Height" Value="22" /></Style>
+  <Style Selector="TextBlock.time"><Setter Property="FontFeatures" Value="tnum" /></Style>
+  <Style Selector="TextBlock.title"><Setter Property="Foreground" Value="{DynamicResource TextHeading}" /><Setter Property="FontWeight" Value="Bold" /></Style>
+
+  <!-- Buttons give way a little under the finger. The window is only "moving" when motion is wanted. -->
+  <Style Selector="Button.bare, Button.flat, Button.glossy, Button.round">
+    <Setter Property="Transitions"><Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" Easing="0.23,1,0.32,1" /></Transitions></Setter>
+    <Setter Property="RenderTransform" Value="scale(1)" />
+  </Style>
+  <Style Selector="Window.moving Button.flat:pressed, Window.moving Button.glossy:pressed, Window.moving Button.round:pressed"><Setter Property="RenderTransform" Value="scale(0.97)" /></Style>
+
+  <!-- The hand shows on everything that does something with a single click, and nowhere else. Rows that are
+       only selected by a click (songs, videos) keep the arrow, as do the window's own buttons and the scroll bars. -->
+  <Style Selector=":is(Button), ComboBox, ComboBoxItem, MenuItem, ListBox.choice > ListBoxItem, ListBox.cards > ListBoxItem, ListBox.tabs > ListBoxItem, ListBox.side:not(.double) > ListBoxItem"><Setter Property="Cursor" Value="Hand" /></Style>
+  <Style Selector="RepeatButton.page, Button.caption"><Setter Property="Cursor" Value="Arrow" /></Style>
+
+  <!-- Only its content, for pictures and text that can be clicked -->
+  <Style Selector="Button.bare">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Face" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+  </Style>
+
+  <!-- What shows until a cover has loaded, or when there is none -->
+  <Style Selector="Button.cover"><Setter Property="Background" Value="{DynamicResource GraphQuiet}" /></Style>
+
+  <!-- One row of the left column, such as Settings -->
+  <Style Selector="Button.side">
+    <Setter Property="Height" Value="40" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.side.on"><Setter Property="Background" Value="{DynamicResource RowSelected}" /><Setter Property="FontWeight" Value="Bold" /></Style>
+
+  <!-- Flat round play button. Play and pause fade into each other. -->
+  <Style Selector="Button.round">
+    <Setter Property="Width" Value="44" />
+    <Setter Property="Height" Value="44" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel><Ellipse Fill="{TemplateBinding Background}" /><ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" /></Panel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.round Path">
+    <Setter Property="Transitions"><Transitions>
+      <DoubleTransition Property="Opacity" Duration="0:0:0.16" Easing="0.23,1,0.32,1" />
+      <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" Easing="0.23,1,0.32,1" />
+    </Transitions></Setter>
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="RenderTransform" Value="scale(0.9)" />
+  </Style>
+  <Style Selector="Button.round Path.shown"><Setter Property="Opacity" Value="1" /><Setter Property="RenderTransform" Value="scale(1)" /></Style>
+
+  <!-- A block in the colors of the player, wherever it is: in the queue and the mini player -->
+  <Style Selector="Border.block"><Setter Property="Background" Value="{DynamicResource ChoiceOn}" /><Setter Property="TextElement.Foreground" Value="{DynamicResource ChoiceOnText}" /></Style>
+  <Style Selector="Border.block Path.glyph"><Setter Property="Fill" Value="{DynamicResource ChoiceOnText}" /></Style>
+  <Style Selector="Border.block Path.line"><Setter Property="Stroke" Value="{DynamicResource ChoiceOnText}" /></Style>
+
+  <!-- Raised glossy button -->
+  <Style Selector="Button.glossy">
+    <Setter Property="Padding" Value="14,6" />
+    <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Face" CornerRadius="{DynamicResource ButtonCorner}" BorderThickness="1"
+                BorderBrush="{DynamicResource ButtonBorder}" Background="{DynamicResource ButtonFace}">
+          <Border CornerRadius="{DynamicResource ButtonCorner}" BorderThickness="1" BorderBrush="{DynamicResource Highlight}">
+            <ContentPresenter Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
+                              Foreground="{TemplateBinding Foreground}"
+                              HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+          </Border>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.glossy:pointerover /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource ButtonHover}" /></Style>
+  <Style Selector="Button.glossy:pressed /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource ButtonPressed}" /></Style>
+  <Style Selector="Button:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
+
+  <!-- Flat button that lights up under the pointer -->
+  <Style Selector="Button.flat, ToggleButton.flat">
+    <Setter Property="Width" Value="30" />
+    <Setter Property="Height" Value="26" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Face" CornerRadius="{DynamicResource ButtonCorner}" Background="Transparent">
+          <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.flat:pointerover /template/ Border#Face, ToggleButton.flat:pointerover /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource RowHover}" /></Style>
+  <Style Selector="ToggleButton.flat:checked /template/ Border#Face, Button.flat.on /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource RowSelected}" /></Style>
+  <Style Selector="Border.block Button.flat:pointerover /template/ Border#Face, Border.block ToggleButton.flat:pointerover /template/ Border#Face"><Setter Property="Background" Value="Transparent" /></Style>
+  <Style Selector="Border.block ToggleButton.flat:checked /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource ChoiceQuiet}" /></Style>
+  <Style Selector="Button.caption"><Setter Property="Width" Value="44" /><Setter Property="Height" Value="{DynamicResource TopBarHeight}" /></Style>
+  <Style Selector="Button.close:pointerover /template/ Border#Face"><Setter Property="Background" Value="#D83B2F" /></Style>
+  <Style Selector="Button.close:pointerover Path"><Setter Property="Fill" Value="White" /></Style>
+
+  <!-- The big round play button -->
+  <Style Selector="Button.orb">
+    <Setter Property="Width" Value="58" />
+    <Setter Property="Height" Value="58" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Ellipse Fill="{DynamicResource OrbRing}" />
+          <Ellipse Name="Face" Margin="3" Fill="{DynamicResource OrbFace}" Stroke="{DynamicResource ButtonBorder}" StrokeThickness="1" />
+          <Ellipse Margin="9,5,9,27" Fill="{DynamicResource OrbGloss}" IsHitTestVisible="False" />
+          <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.orb:pointerover /template/ Ellipse#Face"><Setter Property="Fill" Value="{DynamicResource OrbHover}" /></Style>
+  <Style Selector="Button.orb:pressed"><Setter Property="RenderTransform" Value="scale(0.96)" /></Style>
+
+  <!-- Page tabs -->
+  <Style Selector="RadioButton.tab">
+    <Setter Property="Padding" Value="12,5" />
+    <Setter Property="Foreground" Value="{DynamicResource TabText}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Face" CornerRadius="4,4,0,0" BorderThickness="1,1,1,0" BorderBrush="Transparent" Background="Transparent">
+          <Panel>
+            <!-- The same word in bold, unseen: it keeps the tab as wide as it will be when selected. -->
+            <TextBlock Text="{TemplateBinding Content}" Margin="{TemplateBinding Padding}" FontWeight="Bold" Opacity="0" />
+            <ContentPresenter Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}" Foreground="{TemplateBinding Foreground}" />
+          </Panel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="RadioButton.tab:pointerover /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource TabHover}" /></Style>
+  <Style Selector="RadioButton.tab:checked">
+    <Setter Property="Foreground" Value="{DynamicResource TabTextSelected}" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="RadioButton.tab:checked /template/ Border#Face">
+    <Setter Property="Background" Value="{DynamicResource TabSelected}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TabBorder}" />
+  </Style>
+
+  <!-- Lists -->
+  <Style Selector="ListBox">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+    <!-- Without this, rows get unlimited width: long titles are never shortened and columns drift. -->
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+  </Style>
+  <Style Selector="ListBoxItem">
+    <Setter Property="Padding" Value="8,5" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Face" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="{DynamicResource PanelCorner}">
+          <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Padding="{TemplateBinding Padding}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBoxItem:pointerover /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource RowHover}" /></Style>
+  <Style Selector="ListBoxItem:selected /template/ Border#Face">
+    <Setter Property="Background" Value="{DynamicResource RowSelected}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource RowSelectedBorder}" />
+  </Style>
+  <!-- A few choices side by side -->
+  <Style Selector="ListBox.choice, ListBox.cards"><Setter Property="AutoScrollToSelectedItem" Value="False" /></Style>
+  <Style Selector="ListBox.choice">
+    <Setter Property="Background" Value="{DynamicResource ButtonFace}" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="ItemsPanel"><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></Setter>
+  </Style>
+  <Style Selector="ListBox.choice > ListBoxItem"><Setter Property="Padding" Value="16,8" /></Style>
+  <Style Selector="ListBox.choice > ListBoxItem:selected">
+    <Setter Property="Foreground" Value="{DynamicResource ChoiceOnText}" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="ListBox.choice > ListBoxItem:selected /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource ChoiceOn}" /></Style>
+
+  <!-- The album list is only a container; its songs are what can be selected. -->
+  <Style Selector="ListBox.albums > ListBoxItem">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate><ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" /></ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="TextBlock.current"><Setter Property="Foreground" Value="{DynamicResource PlayingText}" /><Setter Property="FontWeight" Value="Bold" /></Style>
+
+  <Style Selector="TextBox">
+    <Setter Property="Cursor" Value="Ibeam" />
+    <Setter Property="Background" Value="{DynamicResource InputBackground}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource TextColor}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource TextMuted}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="10,6" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ButtonCorner}" />
+  </Style>
+
+  <Style Selector="TextBox.slim"><Setter Property="Padding" Value="10,0" /><Setter Property="Height" Value="{DynamicResource SearchHeight}" /><Setter Property="MinHeight" Value="0" /></Style>
+  <!-- Rows of a song list: the playing one stands out, also when another is selected. -->
+  <Style Selector="ListBox.songs ListBoxItem"><Setter Property="Padding" Value="0" /></Style>
+  <Style Selector="Border.playing"><Setter Property="Background" Value="{DynamicResource PlayingRow}" /></Style>
+  <Style Selector="ListBox.side ListBoxItem"><Setter Property="Padding" Value="0" /></Style>
+  <Style Selector="ListBox.side ListBoxItem:selected"><Setter Property="FontWeight" Value="Bold" /></Style>
+
+  <!-- On/off switch -->
+  <Style Selector="ToggleButton.switch">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Track" Width="44" Height="24" CornerRadius="12" Background="{DynamicResource SliderTrack}" BorderBrush="{DynamicResource ButtonBorder}" BorderThickness="1">
+          <Ellipse Name="Thumb" Width="16" Height="16" Margin="3,0" HorizontalAlignment="Left" Fill="{DynamicResource SwitchThumb}">
+            <Ellipse.Transitions><Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" Easing="CubicEaseOut" /></Transitions></Ellipse.Transitions>
+          </Ellipse>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ToggleButton.switch /template/ Ellipse#Thumb"><Setter Property="RenderTransform" Value="translateX(0px)" /></Style>
+  <Style Selector="ToggleButton.switch:checked /template/ Ellipse#Thumb"><Setter Property="RenderTransform" Value="translateX(20px)" /></Style>
+  <Style Selector="ToggleButton.switch:checked /template/ Border#Track"><Setter Property="Background" Value="{DynamicResource SwitchOn}" /></Style>
+
+  <Style Selector="c|SettingRow">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="4" VerticalAlignment="Center" Margin="0,0,32,0">
+            <TextBlock Text="{TemplateBinding Title}" FontSize="17" FontWeight="Bold" />
+            <TextBlock Classes="muted" Text="{TemplateBinding Description}" LineHeight="22" TextWrapping="Wrap" MaxWidth="430" HorizontalAlignment="Left" IsVisible="{TemplateBinding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+          <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="ComboBox">
+    <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="Face" CornerRadius="{DynamicResource ButtonCorner}" BorderThickness="1" BorderBrush="{DynamicResource ButtonBorder}" Background="{DynamicResource ButtonFace}">
+            <Grid ColumnDefinitions="*,Auto" Margin="9,4">
+              <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding ItemTemplate}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+              <Path Grid.Column="1" Classes="glyph" Data="M 0,0 H 8 L 4,5 Z" Margin="9,1,0,0" />
+            </Grid>
+          </Border>
+          <Popup Name="PART_Popup" IsLightDismissEnabled="True" PlacementTarget="{Binding #Face}"
+                 IsOpen="{TemplateBinding IsDropDownOpen, Mode=TwoWay}" MinWidth="{Binding #Face.Bounds.Width}">
+            <Border Background="{DynamicResource PanelBackground}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" Padding="2">
+              <ScrollViewer MaxHeight="400"><ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" /></ScrollViewer>
+            </Border>
+          </Popup>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ComboBox:pointerover /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource ButtonHover}" /></Style>
+  <Style Selector="ComboBoxItem">
+    <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+    <Setter Property="Padding" Value="10,6" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Face" Background="Transparent">
+          <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Padding="{TemplateBinding Padding}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ComboBoxItem:pointerover /template/ Border#Face, ComboBoxItem:selected /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource RowSelected}" /></Style>
+
+  <!-- Pop-up panels -->
+  <Style Selector="FlyoutPresenter">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontFamily" Value="{DynamicResource SkinFont}" />
+    <Setter Property="Background" Value="{DynamicResource PanelBackground}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="20,18" />
+    <Setter Property="MaxWidth" Value="600" />
+  </Style>
+
+  <!-- Right-click menus. The row under the pointer turns into a block of the opposite color. -->
+  <Style Selector="ContextMenu">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontFamily" Value="{DynamicResource SkinFont}" />
+    <Setter Property="FontWeight" Value="{DynamicResource SkinFontWeight}" />
+    <Setter Property="Background" Value="{DynamicResource MenuFace}" />
+    <Setter Property="MinWidth" Value="280" />
+    <Setter Property="MaxWidth" Value="420" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource PanelCorner}" Padding="0,8">
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled"><ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" KeyboardNavigation.TabNavigation="Continue" /></ScrollViewer>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ContextMenu MenuItem">
+    <Setter Property="Foreground" Value="{DynamicResource MenuInk}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Face" Background="Transparent" Height="36" Padding="16,0">
+          <Grid ColumnDefinitions="*,Auto">
+            <ContentPresenter Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+            <TextBlock Name="Keys" Grid.Column="1" Text="{TemplateBinding InputGesture, Converter={x:Static c:KeyText.Converter}}" Foreground="{TemplateBinding Foreground}" Margin="24,0,0,0" VerticalAlignment="Center" />
+            <Path Name="Check" Grid.Column="1" Data="{StaticResource IconCheck}" Width="16" Height="16" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" IsVisible="False" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ContextMenu MenuItem.chosen /template/ Path#Check"><Setter Property="IsVisible" Value="True" /></Style>
+  <Style Selector="ContextMenu MenuItem.heading"><Setter Property="FontWeight" Value="Bold" /><Setter Property="Opacity" Value="1" /></Style>
+  <Style Selector="ContextMenu MenuItem:selected"><Setter Property="Foreground" Value="{DynamicResource MenuOnInk}" /><Setter Property="FontWeight" Value="Bold" /></Style>
+  <Style Selector="ContextMenu MenuItem:selected /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource MenuOn}" /></Style>
+  <Style Selector="ContextMenu Separator">
+    <Setter Property="Height" Value="17" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="Background" Value="{DynamicResource MenuLine}" />
+    <Setter Property="Template"><ControlTemplate><Border Height="1" Margin="16,0" Background="{TemplateBinding Background}" /></ControlTemplate></Setter>
+  </Style>
+  <!-- Ink: dark in light and dark mode, like the player -->
+  <Style Selector="ContextMenu.ink"><Setter Property="Background" Value="{DynamicResource ChoiceOn}" /></Style>
+  <Style Selector="ContextMenu.ink MenuItem"><Setter Property="Foreground" Value="{DynamicResource ChoiceOnText}" /></Style>
+  <Style Selector="ContextMenu.ink MenuItem:selected"><Setter Property="Foreground" Value="{DynamicResource ChoiceOn}" /></Style>
+  <Style Selector="ContextMenu.ink MenuItem:selected /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource ChoiceOnText}" /></Style>
+  <Style Selector="ContextMenu.ink Separator"><Setter Property="Background" Value="{DynamicResource ChoiceOnText}" /><Setter Property="Opacity" Value="0.3" /></Style>
+  <Style Selector="PopupRoot"><Setter Property="Background" Value="Transparent" /><Setter Property="TransparencyLevelHint" Value="Transparent" /></Style>
+  <Style Selector="TextBox"><Setter Property="ContextFlyout" Value="{x:Null}" /></Style> <!-- it gets the same menu as everything else -->
+
+  <!-- The keys of a shortcut in Settings. They turn dark while waiting for new ones. -->
+  <Style Selector="Button.keys">
+    <Setter Property="Height" Value="34" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Background" Value="{DynamicResource ButtonFace}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Face" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ButtonCorner}" Padding="14,0">
+          <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.keys.listening"><Setter Property="Background" Value="{DynamicResource ChoiceOn}" /><Setter Property="Foreground" Value="{DynamicResource ChoiceOnText}" /><Setter Property="FontWeight" Value="Bold" /></Style>
+
+  <!-- The arrow of a folder turns when it opens. -->
+  <Style Selector="Button.fold Path"><Setter Property="RenderTransform" Value="rotate(0deg)" /></Style>
+  <Style Selector="Button.fold.open Path"><Setter Property="RenderTransform" Value="rotate(90deg)" /></Style>
+  <Style Selector="Window.moving Button.fold Path">
+    <Setter Property="Transitions"><Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" Easing="0.23,1,0.32,1" /></Transitions></Setter>
+  </Style>
+  <Style Selector="TextBlock.crumb"><Setter Property="Foreground" Value="{DynamicResource TextHeading}" /></Style>
+  <Style Selector="TextBlock.crumb.last"><Setter Property="FontWeight" Value="Bold" /></Style>
+  <Style Selector="ListBox.icons > ListBoxItem"><Setter Property="Padding" Value="13,0" /><Setter Property="Height" Value="36" /></Style>
+  <Style Selector="ListBox.icons Path"><Setter Property="Width" Value="18" /><Setter Property="Height" Value="18" /></Style>
+  <Style Selector="ListBox.icons > ListBoxItem:selected Path.line"><Setter Property="Stroke" Value="{DynamicResource ChoiceOnText}" /></Style>
+
+  <!-- Slim scrollbars -->
+  <Style Selector="ScrollBar:vertical">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="Transparent" Width="12">
+          <Track IsDirectionReversed="True" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}"
+                 ViewportSize="{TemplateBinding ViewportSize}" Orientation="{TemplateBinding Orientation}">
+            <Track.DecreaseButton><RepeatButton Name="PART_PageUpButton" Classes="page" Focusable="False" /></Track.DecreaseButton>
+            <Track.IncreaseButton><RepeatButton Name="PART_PageDownButton" Classes="page" Focusable="False" /></Track.IncreaseButton>
+            <Thumb Classes="vertical" MinHeight="28" />
+          </Track>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ScrollBar:horizontal">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="Transparent" Height="12">
+          <Track  Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}"
+                 ViewportSize="{TemplateBinding ViewportSize}" Orientation="{TemplateBinding Orientation}">
+            <Track.DecreaseButton><RepeatButton Name="PART_PageUpButton" Classes="page" Focusable="False" /></Track.DecreaseButton>
+            <Track.IncreaseButton><RepeatButton Name="PART_PageDownButton" Classes="page" Focusable="False" /></Track.IncreaseButton>
+            <Thumb Classes="horizontal" MinWidth="28" />
+          </Track>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="RepeatButton.page"><Setter Property="Template"><ControlTemplate><Border Background="Transparent" /></ControlTemplate></Setter></Style>
+  <Style Selector="ScrollBar Thumb">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="Transparent"><Border Name="Grip" Margin="3" CornerRadius="3" Background="{DynamicResource ScrollThumb}" /></Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ScrollBar Thumb:pointerover /template/ Border#Grip"><Setter Property="Background" Value="{DynamicResource AccentColor}" /></Style>
+  <Style Selector="ToolTip">
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="Background" Value="{DynamicResource PanelBackground}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+  </Style>
+
+  <Style Selector="c|SeekBar">
+    <Setter Property="Track" Value="{DynamicResource SliderTrack}" />
+    <Setter Property="Fill" Value="{DynamicResource SliderFill}" />
+    <Setter Property="Thumb" Value="{DynamicResource SliderThumb}" />
+    <Setter Property="Outline" Value="{DynamicResource ButtonBorder}" />
+  </Style>
+  <Style Selector=":is(c|DragBar)">
+    <Setter Property="NumberFace" Value="{DynamicResource NumberFace}" />
+    <Setter Property="NumberInk" Value="{DynamicResource NumberInk}" />
+    <Setter Property="Marks" Value="{DynamicResource TextColor}" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="c|SongGraph">
+    <Setter Property="Quiet" Value="{DynamicResource GraphQuiet}" />
+    <Setter Property="Played" Value="{DynamicResource GraphPlayed}" />
+  </Style>
+  <Style Selector="c|VolumeRamp">
+    <Setter Property="Quiet" Value="{DynamicResource GraphQuiet}" />
+    <Setter Property="Played" Value="{DynamicResource GraphPlayed}" />
+  </Style>
+  <Style Selector="Border.block c|SongGraph"><Setter Property="Quiet" Value="{DynamicResource ChoiceQuiet}" /><Setter Property="Played" Value="{DynamicResource ChoiceOnText}" /></Style>
+  <Style Selector="c|SongGraph.ink"><Setter Property="Played" Value="{DynamicResource GraphInk}" /></Style>
+  <Style Selector="c|SongShape"><Setter Property="Fill" Value="{DynamicResource GraphPlayed}" /></Style>
+  <Style Selector="c|SongShape.now"><Setter Property="Fill" Value="{DynamicResource GraphInk}" /></Style>
+  <Style Selector="c|Landscape">
+    <Setter Property="Far" Value="{DynamicResource GraphFar}" />
+    <Setter Property="Quiet" Value="{DynamicResource GraphQuiet}" />
+    <Setter Property="Played" Value="{DynamicResource GraphPlayed}" />
+    <Setter Property="Sun" Value="{DynamicResource GraphInk}" />
+  </Style>
+  <Style Selector="c|AlbumGraph">
+    <Setter Property="Quiet" Value="{DynamicResource GraphQuiet}" />
+    <Setter Property="Played" Value="{DynamicResource GraphInk}" />
+  </Style>
+  <Style Selector="c|BeatBars"><Setter Property="Fill" Value="{DynamicResource PlayingText}" /></Style>
+</Styles>

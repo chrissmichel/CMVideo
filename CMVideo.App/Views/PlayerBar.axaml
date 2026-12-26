@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CMVideo.App.ViewModels" x:Class="CMVideo.App.Views.PlayerBar" x:DataType="vm:PlayerViewModel">
+  <Border Background="{DynamicResource PlayerBarBackground}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0" ClipToBounds="True">
+    <Panel>
+      <!-- The cover shrunk to a few pixels and stretched: a soft wash of its colors.
+           The Canvas keeps the picture from having a say in how tall the bar is. -->
+      <Canvas Name="Wash" Opacity="{DynamicResource ArtworkTint}">
+        <Image Source="{Binding CoverColors}" Stretch="Fill" Width="{Binding #Wash.Bounds.Width}" Height="{Binding #Wash.Bounds.Height}"
+               RenderOptions.BitmapInterpolationMode="HighQuality" />
+      </Canvas>
+      <ContentControl Name="LayoutHost" HorizontalContentAlignment="Stretch" />
+    </Panel>
+  </Border>
+</UserControl>

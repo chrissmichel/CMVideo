@@ -1,0 +1,87 @@
+<!-- The queue, beside the pages. A song that is dragged lies above the list and may stick out at the left. -->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CMVideo.App.ViewModels" xmlns:c="using:CMVideo.App.Controls"
+             x:Class="CMVideo.App.Views.QueueView" x:DataType="vm:QueueViewModel" ClipToBounds="False" Foreground="{DynamicResource MenuInk}">
+  <UserControl.Resources>
+    <DataTemplate x:Key="SongRow" x:DataType="vm:QueueRow">
+      <Grid Height="48" ColumnDefinitions="32,*,Auto,40" Margin="20,0,8,0">
+        <Panel Width="32" Height="32" Background="{DynamicResource GraphQuiet}"><Image Source="{Binding Cover}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" /></Panel>
+        <TextBlock Grid.Column="1" Text="{Binding Track.Title}" FontSize="16" Margin="12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        <TextBlock Grid.Column="2" Classes="time length" Text="{Binding Length}" FontSize="16" VerticalAlignment="Center" />
+        <Button Name="RemoveButton" Grid.Column="2" Classes="flat remove" Width="36" Height="40" HorizontalAlignment="Right" Margin="0,0,-8,0" Command="{Binding $parent[ItemsControl].((vm:QueueViewModel)DataContext).RemoveCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
+                c:KeyTip.Text="Remove from the queue" c:KeyTip.Action="RemoveFromQueue" AutomationProperties.Name="Remove from the queue">
+          <Path Classes="line" Data="{StaticResource IconCross}" Width="18" Height="18" />
+        </Button>
+        <Border Grid.Column="3" Classes="grip" Background="Transparent" Cursor="SizeNorthSouth" ToolTip.Tip="Drag to move">
+          <Path Data="{StaticResource IconGrip}" Fill="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <!-- The selected song shows how to remove it in place of its length. -->
+    <Style Selector="Button.remove"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="ListBoxItem:selected Button.remove"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="ListBoxItem:selected TextBlock.length"><Setter Property="Opacity" Value="0" /></Style>
+    <Style Selector="ListBox.queue > ListBoxItem" x:DataType="vm:QueueItem">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="IsEnabled" Value="{Binding IsSong}" />
+      <Setter Property="Opacity" Value="{Binding Opacity}" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Face" Background="Transparent"><ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" /></Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ListBox.queue > ListBoxItem:selected /template/ Border#Face"><Setter Property="Background" Value="{DynamicResource WindowBackground}" /></Style>
+    <Style Selector="Window.moving ListBox.dragging > ListBoxItem">
+      <Setter Property="Transitions"><Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="0.23,1,0.32,1" /></Transitions></Setter>
+    </Style>
+  </UserControl.Styles>
+
+  <Border Background="{DynamicResource MenuFace}">
+    <c:ZoomPanel Name="Zoom" ClipToBounds="False" Target="{Binding $parent[Window].((vm:MainViewModel)DataContext).Zoom, FallbackValue=1}">
+      <Panel Name="Surface">
+        <Grid RowDefinitions="60,Auto,Auto,*">
+          <TextBlock Classes="title" Text="Queue" FontSize="28" Margin="20,0,0,0" VerticalAlignment="Center" />
+          <Button Name="CloseQueueButton" Classes="flat" Width="44" Height="44" HorizontalAlignment="Right" Margin="0,0,8,0" Command="{Binding ToggleCommand}" c:KeyTip.Text="Close the queue" c:KeyTip.Action="Queue" AutomationProperties.Name="Close the queue">
+            <Path Classes="line" Data="{StaticResource IconCross}" Width="18" Height="18" />
+          </Button>
+
+          <Border Grid.Row="1" Classes="block" Height="84" IsVisible="{Binding Player.HasMedia}">
+            <Grid ColumnDefinitions="84,*">
+              <Image Source="{Binding Player.Cover}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+              <c:SongGraph Name="QueueGraph" Grid.Column="1" Height="28" VerticalAlignment="Bottom" Unit="Time" Heights="{Binding Player.Heights}" Value="{Binding Player.PositionSeconds}" Maximum="{Binding Player.DurationSeconds}" ChosenCommand="{Binding Player.SeekToCommand}" />
+              <StackPanel Grid.Column="1" Margin="16,8,16,0" VerticalAlignment="Top">
+                <TextBlock Text="{Binding Player.Title}" FontSize="16" FontWeight="Bold" LineHeight="22" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Player.Subtitle}" LineHeight="22" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Height="52" Margin="20,8,8,0" IsVisible="{Binding !IsEmpty}">
+            <TextBlock Text="{Binding TopHeading}" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <Button Name="ClearButton" Grid.Column="1" Classes="bare" Height="40" Padding="12,0" VerticalContentAlignment="Center" Command="{Binding ClearCommand}" IsVisible="{Binding HasAdded}"><TextBlock Text="Clear" /></Button>
+          </Grid>
+
+          <Panel Name="ListArea" Grid.Row="3" ClipToBounds="True" Margin="0,0,0,8">
+            <Canvas><Border Name="Gap" Height="48" Background="{DynamicResource WindowBackground}" IsVisible="False" /></Canvas>
+            <ListBox Name="SongList" Classes="queue" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" DoubleTapped="Songs_DoubleTapped">
+              <ListBox.DataTemplates>
+                <DataTemplate x:DataType="vm:QueueRow">
+                  <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SongRow}" />
+                </DataTemplate>
+                <DataTemplate x:DataType="vm:QueueHeading"><TextBlock Text="{Binding Text}" FontWeight="Bold" Margin="20,18,20,12" TextTrimming="CharacterEllipsis" /></DataTemplate>
+              </ListBox.DataTemplates>
+            </ListBox>
+            <TextBlock Text="Nothing comes after this. Right-click a song or an album and choose Add to queue." Margin="20,20" LineHeight="24" TextWrapping="Wrap" IsVisible="{Binding IsEmpty}" />
+          </Panel>
+        </Grid>
+
+        <Canvas IsHitTestVisible="False">
+          <Border Name="Lifted" Classes="block" IsVisible="False"><ContentControl Name="LiftedSong" ContentTemplate="{StaticResource SongRow}" FontWeight="Bold" /></Border>
+        </Canvas>
+      </Panel>
+    </c:ZoomPanel>
+  </Border>
+</UserControl>

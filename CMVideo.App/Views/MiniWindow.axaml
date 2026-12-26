@@ -1,0 +1,76 @@
+<!-- A small window that stays on top: the cover and the landscape. Made flat enough, it becomes a strip. -->
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:CMVideo.App.ViewModels" xmlns:v="using:CMVideo.App.Views" xmlns:c="using:CMVideo.App.Controls"
+        x:Class="CMVideo.App.Views.MiniWindow" x:DataType="vm:MainViewModel"
+        Title="CMVideo" Width="320" Height="416" MinWidth="260" MinHeight="72" CanMaximize="False"
+        WindowDecorations="BorderOnly" ExtendClientAreaToDecorationsHint="True" Topmost="{Binding IsMiniOnTop}">
+  <Window.Resources>
+    <DataTemplate x:Key="PlayButton" x:DataType="vm:PlayerViewModel">
+      <Button Name="PlayButton" Classes="round" Background="{DynamicResource ChoiceOnText}" Command="{Binding PlayPauseCommand}" c:KeyTip.Text="Play or pause" c:KeyTip.Action="PlayPause" AutomationProperties.Name="Play or pause">
+        <Panel>
+          <Path Classes="flat" Classes.shown="{Binding !IsPlaying}" Data="{StaticResource IconFlatPlay}" Fill="{DynamicResource ChoiceOn}" />
+          <Path Classes="flat" Classes.shown="{Binding IsPlaying}" Data="{StaticResource IconFlatPause}" Fill="{DynamicResource ChoiceOn}" />
+        </Panel>
+      </Button>
+    </DataTemplate>
+    <DataTemplate x:Key="Picture" x:DataType="vm:MainViewModel">
+      <Panel Background="{DynamicResource GraphQuiet}">
+        <Path Classes="glyph" Data="{StaticResource IconNote}" Stretch="Uniform" MaxWidth="72" Margin="20" Opacity="0.35" />
+        <Image Source="{Binding NowPlaying.Cover}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" IsVisible="{Binding Player.HasTrack}" />
+        <c:VideoSurface Player="{Binding VideoPlayer}" IsVisible="{Binding Player.IsVideo}" />
+      </Panel>
+    </DataTemplate>
+  </Window.Resources>
+
+  <Panel Name="Root" Background="{DynamicResource WindowBackground}">
+    <Grid Name="Tall" RowDefinitions="*,Auto">
+      <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Picture}" />
+      <TextBlock Text="Nothing is playing" Margin="20" IsVisible="{Binding !Player.HasMedia}" />
+      <Panel ClipToBounds="True">
+        <Border Name="Controls" Classes="block" Height="116" VerticalAlignment="Bottom" IsVisible="False">
+          <Grid RowDefinitions="Auto,*" Margin="8,12,8,8">
+            <StackPanel Margin="12,0">
+              <TextBlock Text="{Binding Player.Title, TargetNullValue=''}" FontSize="18" FontWeight="Bold" LineHeight="22" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding Player.Subtitle}" LineHeight="22" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,*" VerticalAlignment="Bottom">
+              <ToggleButton Name="PinButton" Classes="flat" Width="44" Height="44" HorizontalAlignment="Left" IsChecked="{Binding IsMiniOnTop}" ToolTip.Tip="Keep on top" AutomationProperties.Name="Keep on top"><Path Classes="line" Data="{StaticResource IconPin}" Width="18" Height="18" /></ToggleButton>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                <Button Classes="flat" Width="44" Height="44" Command="{Binding Player.PreviousCommand}" c:KeyTip.Text="Previous" c:KeyTip.Action="PreviousSong" AutomationProperties.Name="Previous"><Path Classes="glyph flat" Data="{StaticResource IconFlatPrevious}" /></Button>
+                <ContentControl Content="{Binding Player}" ContentTemplate="{StaticResource PlayButton}" />
+                <Button Classes="flat" Width="44" Height="44" Command="{Binding Player.NextCommand}" c:KeyTip.Text="Next" c:KeyTip.Action="NextSong" AutomationProperties.Name="Next"><Path Classes="glyph flat" Data="{StaticResource IconFlatNext}" /></Button>
+              </StackPanel>
+              <Button Name="BackButton" Grid.Column="2" Classes="flat" Width="44" Height="44" HorizontalAlignment="Right" Command="{Binding ToggleMiniCommand}" c:KeyTip.Text="Back to the full window" c:KeyTip.Action="MiniPlayer" AutomationProperties.Name="Back to the full window"><Path Classes="line" Data="{StaticResource IconExpand}" Width="18" Height="18" /></Button>
+            </Grid>
+          </Grid>
+        </Border>
+      </Panel>
+      <c:Landscape Name="Hills" Grid.Row="1" Height="96" Unit="Time" Heights="{Binding Player.Heights}" Loop="{Binding Player.Loop}" Value="{Binding Player.PositionSeconds}" Maximum="{Binding Player.DurationSeconds}"
+                   IsEnabled="{Binding Player.HasMedia}" ChosenCommand="{Binding Player.SeekToCommand}" />
+    </Grid>
+
+    <Border Name="Strip" Classes="block" IsVisible="False">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+        <Panel Name="StripCover">
+          <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Picture}" />
+          <Border Name="StripBack" Classes="block" IsVisible="False">
+            <Button Classes="flat" Width="44" Height="44" HorizontalAlignment="Center" VerticalAlignment="Center" Command="{Binding ToggleMiniCommand}" c:KeyTip.Text="Back to the full window" c:KeyTip.Action="MiniPlayer" AutomationProperties.Name="Back to the full window"><Path Classes="line" Data="{StaticResource IconExpand}" Width="18" Height="18" /></Button>
+          </Border>
+        </Panel>
+        <Grid Grid.Column="1" RowDefinitions="Auto,*">
+          <StackPanel Margin="14,6,14,0">
+            <TextBlock Text="{Binding Player.Title}" FontSize="16" FontWeight="Bold" LineHeight="20" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Player.Subtitle}" LineHeight="20" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+          <TextBlock Grid.RowSpan="2" Text="Nothing is playing" Margin="14,0" VerticalAlignment="Center" IsVisible="{Binding !Player.HasMedia}" />
+          <c:SongGraph Name="StripGraph" Grid.Row="1" Margin="0,2,0,0" Unit="Time" Heights="{Binding Player.Heights}" Value="{Binding Player.PositionSeconds}" Maximum="{Binding Player.DurationSeconds}"
+                       ChosenCommand="{Binding Player.SeekToCommand}" IsVisible="{Binding Player.HasMedia}" />
+        </Grid>
+        <ContentControl Grid.Column="2" Margin="12,0,4,0" VerticalAlignment="Center" Content="{Binding Player}" ContentTemplate="{StaticResource PlayButton}" />
+        <Button Grid.Column="3" Classes="flat" Width="44" Height="44" Margin="0,0,4,0" VerticalAlignment="Center" Command="{Binding Player.NextCommand}" c:KeyTip.Text="Next" c:KeyTip.Action="NextSong" AutomationProperties.Name="Next"><Path Classes="glyph flat" Data="{StaticResource IconFlatNext}" /></Button>
+      </Grid>
+    </Border>
+
+    <v:NoteBlock DataContext="{Binding Note}" Margin="12" VerticalAlignment="Top" />
+  </Panel>
+</Window>

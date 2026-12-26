@@ -1,0 +1,16 @@
+<!--
+  Replaces the base theme's versions of these controls with blank ones. Otherwise its own hover
+  and selection colors show through ours, which once painted pale boxes over dark skins.
+  Controls.axaml then gives them their shape.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ControlTheme x:Key="{x:Type ListBoxItem}" TargetType="ListBoxItem" />
+  <ControlTheme x:Key="{x:Type ComboBoxItem}" TargetType="ComboBoxItem" />
+  <ControlTheme x:Key="{x:Type ComboBox}" TargetType="ComboBox" />
+  <ControlTheme x:Key="{x:Type Button}" TargetType="Button" />
+  <ControlTheme x:Key="{x:Type ToggleButton}" TargetType="ToggleButton" />
+  <ControlTheme x:Key="{x:Type RadioButton}" TargetType="RadioButton" />
+
+  <!-- Hint text in empty boxes: use the skin's muted color as it is, not at half strength. -->
+  <x:Double x:Key="TextControlPlaceholderOpacity">1</x:Double>
+</ResourceDictionary>

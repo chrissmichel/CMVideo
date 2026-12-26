@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CMVideo.App.ViewModels" xmlns:c="using:CMVideo.App.Controls"
+             x:Class="CMVideo.App.Views.AlbumView" x:DataType="vm:AlbumPageViewModel">
+  <Grid Name="Columns" ColumnDefinitions="Auto,*" Background="{DynamicResource WindowBackground}">
+    <Button Name="HeroButton" Classes="bare" Click="Close_Click" AutomationProperties.Name="Go back" Background="{DynamicResource GraphQuiet}">
+      <Panel>
+        <Path Classes="glyph" Data="{StaticResource IconNote}" Stretch="Uniform" Width="96" Opacity="0.35" />
+        <Image Source="{Binding Cover}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+      </Panel>
+    </Button>
+
+    <Grid Grid.Column="1" RowDefinitions="48,Auto,*,Auto,Auto">
+      <!-- Moves the window, as the top bar does elsewhere. -->
+      <Border Background="Transparent" PointerPressed="Top_PointerPressed">
+        <Button Classes="flat" Width="44" Height="44" HorizontalAlignment="Left" Margin="20,2,0,0" Click="Close_Click" ToolTip.Tip="Go back (Escape)">
+          <Path Classes="line" Data="{StaticResource IconBack}" Width="22" Height="22" StrokeThickness="1.7" />
+        </Button>
+      </Border>
+
+      <StackPanel Name="Heading" Grid.Row="1" Margin="32,8,32,20">
+        <TextBlock Name="TitleText" Classes="title" Text="{Binding Album.Album.Title}" FontSize="46" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
+        <TextBlock Text="{Binding Album.Summary}" FontSize="16" TextWrapping="Wrap" Margin="0,4,0,0" />
+      </StackPanel>
+
+      <ListBox Name="SongList" Grid.Row="2" Classes="songs" ItemsSource="{Binding Album.Tracks}" Margin="20,0" VerticalAlignment="Center" DoubleTapped="Songs_DoubleTapped">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:TrackRow">
+            <Border Classes.playing="{Binding IsCurrent}" Height="40">
+              <Grid ColumnDefinitions="36,*,Auto,56" Margin="12,0">
+                <TextBlock Classes="time" Text="{Binding Number}" FontSize="16" VerticalAlignment="Center" IsVisible="{Binding !IsCurrent}" />
+                <c:BeatBars HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding IsCurrent}" Spectrum="{Binding $parent[Window].((vm:MainViewModel)DataContext).NowPlaying.Spectrum}"
+                            IsPlaying="{Binding $parent[Window].((vm:MainViewModel)DataContext).Player.IsPlaying}" />
+                <TextBlock Grid.Column="1" Text="{Binding Track.Title}" Classes.current="{Binding IsCurrent}" FontSize="16" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <c:SongShape Grid.Column="2" Classes.now="{Binding IsCurrent}" Width="170" Height="24" Margin="12,0,0,0" Heights="{Binding Heights}" Share="{Binding Share}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="3" Classes="time" Classes.current="{Binding IsCurrent}" Text="{Binding Length}" FontSize="16" TextAlignment="Right" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <StackPanel Name="Position" Grid.Row="3" Margin="32,16,32,0">
+        <c:SongGraph Name="Graph" Classes="ink" Height="64" Unit="Time" Heights="{Binding Song.Heights}" Loop="{Binding Loop}" Value="{Binding Position}" Maximum="{Binding Duration}" ChosenCommand="{Binding SeekToCommand}" />
+        <Panel Margin="0,6,0,0">
+          <TextBlock Classes="time" Text="{Binding PositionText}" HorizontalAlignment="Left" />
+          <TextBlock Classes="time" Text="{Binding DurationText}" HorizontalAlignment="Right" />
+        </Panel>
+      </StackPanel>
+
+      <Grid Name="Transport" Grid.Row="4" ColumnDefinitions="Auto,Auto,Auto,*" Margin="20,8,32,20">
+        <Button Classes="flat" Width="44" Height="44" Command="{Binding PreviousCommand}" c:KeyTip.Text="Previous" c:KeyTip.Action="PreviousSong"><Path Classes="glyph flat" Data="{StaticResource IconFlatPrevious}" /></Button>
+        <Button Grid.Column="1" Classes="round" Width="56" Height="56" Margin="8,0" Background="{DynamicResource GraphInk}" Command="{Binding PlayPauseCommand}" c:KeyTip.Text="Play or pause" c:KeyTip.Action="PlayPause">
+          <Panel>
+            <Path Classes="flat" Classes.shown="{Binding !IsPlaying}" Data="{StaticResource IconFlatPlay}" Fill="{DynamicResource WindowBackground}" />
+            <Path Classes="flat" Classes.shown="{Binding IsPlaying}" Data="{StaticResource IconFlatPause}" Fill="{DynamicResource WindowBackground}" />
+          </Panel>
+        </Button>
+        <Button Grid.Column="2" Classes="flat" Width="44" Height="44" Command="{Binding NextCommand}" c:KeyTip.Text="Next" c:KeyTip.Action="NextSong"><Path Classes="glyph flat" Data="{StaticResource IconFlatNext}" /></Button>
+        <TextBlock Grid.Column="3" Text="{Binding Title}" FontSize="16" FontWeight="Bold" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      </Grid>
+    </Grid>
+  </Grid>
+</UserControl>

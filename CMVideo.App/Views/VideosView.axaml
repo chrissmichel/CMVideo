@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CMVideo.App.ViewModels" xmlns:c="using:CMVideo.App.Controls" xmlns:lib="using:CMVideo.Core.Library"
+             x:Class="CMVideo.App.Views.VideosView" x:DataType="vm:MainViewModel">
+  <Grid ColumnDefinitions="Auto,*">
+    <Border Background="{DynamicResource SidebarBackground}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,1,0" Padding="8,8,12,8">
+      <c:ZoomPanel Target="{Binding Zoom}">
+      <Grid RowDefinitions="*,Auto" Width="260">
+        <ListBox Name="VideoList" Classes="side double" ItemsSource="{Binding Videos}" DoubleTapped="List_DoubleTapped">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="lib:VideoFile"><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" Margin="12,6" /></DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <Button Name="SettingsButton" Grid.Row="1" Classes="bare side" Margin="0,8,0,0" Command="{Binding ToggleSettingsCommand}" c:KeyTip.Text="Settings" c:KeyTip.Action="Settings">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Path Classes="line" Data="{StaticResource IconSliders}" Width="19" Height="19" />
+            <TextBlock Text="Settings" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </Grid>
+      </c:ZoomPanel>
+    </Border>
+    <Panel Grid.Column="1" Background="Black">
+      <c:VideoSurface Player="{Binding VideoPlayer}" DoubleTapped="Surface_DoubleTapped" />
+      <Button Classes="glossy" Content="Full screen" Click="FullScreen_Click" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="16" Opacity="0.85" />
+    </Panel>
+  </Grid>
+</UserControl>

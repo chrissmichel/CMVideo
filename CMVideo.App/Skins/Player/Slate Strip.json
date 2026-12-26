@@ -1,0 +1,34 @@
+{
+  // The MusicBee look: one flat strip that takes on the colors of the album cover.
+  "name": "Slate Strip",
+  "author": "CMVideo",
+  "layout": "Strip",
+  "corners": { "ButtonCorner": 2, "PillCorner": 0 },
+  "numbers": { "SeekThickness": 3, "ArtworkTint": 0.45 },
+  "brushes": {
+    "PlayerBarBackground": "#2E353B",
+    "BorderColor": "#2A3035",
+    "Highlight": "Transparent",
+    "PanelBackground": "#2E353B",
+    "TextColor": "#F1F4F6",
+    "TextMuted": "#C3CBD1",
+    "ErrorText": "#FFB4A8",
+    "GlyphColor": "#E6EAED",
+    "RowHover": "Transparent",
+    "RowSelected": "#30FFFFFF",
+    "ButtonFace": "Transparent",
+    "ButtonBorder": "Transparent",
+    "OrbFace": "Transparent",
+    "OrbHover": "Transparent",
+    "OrbRing": "Transparent",
+    "OrbGloss": "Transparent",
+    "OrbGlyph": "#FFFFFF",
+    "SliderTrack": "#50FFFFFF",
+    "SliderFill": "#D8DEE2",
+    "SliderThumb": "#FFFFFF",
+    "GraphQuiet": "#50FFFFFF",
+    "GraphPlayed": "#D8DEE2",
+    "NumberFace": "#E6EBEE",
+    "NumberInk": "#1F262B"
+  }
+}

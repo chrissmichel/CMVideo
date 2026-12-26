@@ -1,0 +1,11 @@
+<!-- What just happened, for a moment -->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CMVideo.App.ViewModels" x:Class="CMVideo.App.Views.NoteBlock" x:DataType="vm:NoteViewModel"
+             HorizontalAlignment="Center" VerticalAlignment="Bottom" MaxWidth="640" IsVisible="False">
+  <Border Background="{DynamicResource NumberFace}" Padding="18,0" MinHeight="44">
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBlock Text="{Binding Text}" Foreground="{DynamicResource NumberInk}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+      <Button Name="UndoButton" Grid.Column="1" Classes="bare" Margin="18,0,0,0" Command="{Binding UndoCommand}" VerticalContentAlignment="Center" IsVisible="{Binding CanUndo}"><TextBlock Text="Undo" FontWeight="Bold" Foreground="{DynamicResource NumberInk}" Margin="6,12" /></Button>
+    </Grid>
+  </Border>
+</UserControl>
