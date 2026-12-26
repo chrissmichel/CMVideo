@@ -2,7 +2,7 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:CMVideo.App.ViewModels" xmlns:v="using:CMVideo.App.Views" xmlns:c="using:CMVideo.App.Controls"
         x:Class="CMVideo.App.Views.MiniWindow" x:DataType="vm:MainViewModel"
-        Title="CMVideo" Width="320" Height="416" MinWidth="260" MinHeight="72" CanMaximize="False"
+        Title="CMVideo" Icon="/Assets/CMVideo.ico" Width="320" Height="416" MinWidth="260" MinHeight="72" CanMaximize="False"
         WindowDecorations="BorderOnly" ExtendClientAreaToDecorationsHint="True" Topmost="{Binding IsMiniOnTop}">
   <Window.Resources>
     <DataTemplate x:Key="PlayButton" x:DataType="vm:PlayerViewModel">
