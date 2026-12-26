@@ -1,0 +1,68 @@
+{
+  // Flat, and colored by the album that is playing. Names with an @ are live colors: they follow
+  // the cover and the choices under Settings > Appearance. Any skin may use them.
+  "name": "Album",
+  "author": "CMVideo",
+  "font": "avares://CMVideo/Assets/Fonts#Zen Kaku Gothic New, Segoe UI, Yu Gothic UI",
+  "fontWeight": 500,
+  "goesWith": "Album Wave",
+  "corners": { "ButtonCorner": 0, "PanelCorner": 0 },
+  "numbers": { "TopBarHeight": 48, "SearchHeight": 34 },
+  "brushes": {
+    "WindowBackground": "@ground",
+    "ToolbarBackground": "Transparent",
+    "SidebarBackground": "Transparent",
+    "ContentBackground": "Transparent",
+    "PanelBackground": "@light",
+    "BorderColor": "Transparent",
+    "DividerLine": "Transparent",
+    "Highlight": "Transparent",
+
+    "TextColor": "@ink",
+    "TextMuted": "@ink",
+    "TextHeading": "@ink",
+    "AccentColor": "@played",
+    "GlyphColor": "@ink",
+
+    "RowHover": "Transparent",
+    "RowSelected": "@light",
+    "RowSelectedBorder": "Transparent",
+    "PlayingRow": "@light",
+    "PlayingText": "@ink",
+    "ScrollThumb": "@quiet",
+
+    "TabText": "@ink",
+    "TabTextSelected": "@ink",
+    "TabHover": "Transparent",
+    "TabSelected": "Transparent",
+    "TabBorder": "Transparent",
+    "InputBackground": "@light",
+
+    "ButtonFace": "@light",
+    "ButtonHover": "@light",
+    "ButtonPressed": "@quiet",
+    "ButtonBorder": "Transparent",
+    "ChoiceOn": "@bar",
+    "ChoiceOnText": "@barInk",
+    "ChoiceQuiet": "@barQuiet",
+
+    "SwitchOn": "@bar",
+    "SwitchThumb": "@light",
+    "SliderTrack": "@quiet",
+    "SliderFill": "@played",
+    "SliderThumb": "@ink",
+
+    "GraphFar": "@light",
+    "GraphQuiet": "@quiet",
+    "GraphPlayed": "@played",
+    "GraphInk": "@ink",
+    "NumberFace": "@number",
+    "NumberInk": "@numberInk",
+
+    "MenuFace": "@menu",
+    "MenuInk": "@ink",
+    "MenuOn": "@bar",
+    "MenuOnInk": "@barInk",
+    "MenuLine": "@menuLine"
+  }
+}
