@@ -209,6 +209,7 @@ public sealed partial class MainViewModel : ObservableObject
     public async Task LoadAsync()
     {
         await ShowSavedLibraryAsync();
+        await ShowLastSongAsync();
         await RescanAsync();
     }
 
@@ -332,7 +333,25 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void PlayVideo(VideoFile video) => Player.PlayVideo(video);
 
-    public void SaveSettings() => _services.SaveSettings();
+    /// <summary>The app is about to close.</summary>
+    public void SaveEverything()
+    {
+        _services.SaveSettings();
+        Player.RememberAsync().Wait(TimeSpan.FromSeconds(2));
+    }
+
+    private async Task ShowLastSongAsync()
+    {
+        if (await Task.Run(_services.LastSong.Load) is not { Queue.Songs: { } songs } last) return;
+        var tracks = await Task.Run(() =>
+        {
+            var known = _snapshot.Tracks.DistinctBy(t => t.Path, StringComparer.OrdinalIgnoreCase).ToDictionary(t => t.Path, StringComparer.OrdinalIgnoreCase);
+            // Files that were dropped on the window are not in the library.
+            return songs.Distinct().Select(path => (path, track: known.GetValueOrDefault(path) ?? (File.Exists(path) ? LibraryScanner.ReadTrack(new FileInfo(path)) : null)))
+                .Where(s => s.track is not null).ToDictionary(s => s.path, s => s.track);
+        });
+        Player.Restore(last, tracks.GetValueOrDefault);
+    }
 
     private async Task ShowSavedLibraryAsync()
     {

@@ -7,12 +7,22 @@ using CMVideo.App.Services;
 using CMVideo.App.ViewModels;
 using CMVideo.App.Views;
 using Microsoft.Data.Sqlite;
+using Xunit;
+
+[assembly: AssemblyFixture(typeof(CMVideo.Tests.InterfaceThread))]
 
 namespace CMVideo.Tests;
 
+/// <summary>Starts Avalonia before any test. The first thread to touch it owns it, and that must not be left to chance.</summary>
+public sealed class InterfaceThread : IAsyncLifetime
+{
+    public async ValueTask InitializeAsync() => await TestWindow.StartAsync();
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+}
+
 /// <summary>
 /// Runs the real window off-screen with a small made-up library in a temporary folder, no
-/// internet and the volume at zero. Pictures are saved to the "screenshots" folder.
+/// internet and the volume at zero.
 /// </summary>
 public sealed class TestWindow : IDisposable
 {
@@ -21,8 +31,6 @@ public sealed class TestWindow : IDisposable
     // Found by name by the headless session.
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App.App>()
         .UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
-
-    public static readonly string ScreenshotFolder = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "screenshots")).FullName;
 
     private readonly string _root = Directory.CreateTempSubdirectory("cmvideo-ui-").FullName;
     private readonly AppServices _services;
@@ -64,7 +72,6 @@ public sealed class TestWindow : IDisposable
     public MainViewModel Main { get; }
     public MainWindow Window { get; }
     public AppServices Services => _services;
-    public PlayerBar Bar => Window.GetVisualDescendants().OfType<PlayerBar>().Single();
 
     /// <summary>Waits for something that happens in the background, but not forever.</summary>
     public async Task Until(Func<bool> done, string what)
@@ -72,6 +79,8 @@ public sealed class TestWindow : IDisposable
         for (int i = 0; i < 150 && !done(); i++) await Settle(1);
         if (!done()) throw new TimeoutException($"This never happened: {what}");
     }
+
+    internal static Task StartAsync() => Session.Value.Dispatch(() => { }, CancellationToken.None);
 
     public static Task Run(Func<TestWindow, Task> test, FakeWebHandler? web = null) => Session.Value.Dispatch(async () =>
     {
@@ -120,13 +129,10 @@ public sealed class TestWindow : IDisposable
         return block.TranslatePoint(new Point(5, 5), Window)!.Value;
     }
 
-    public string Screenshot(string name)
+    /// <summary>Draws the window, which fails when something in it can't be drawn.</summary>
+    public void Draw()
     {
-        string path = Path.Combine(ScreenshotFolder, name + ".png");
         using var frame = Window.CaptureRenderedFrame() ?? throw new InvalidOperationException("Nothing was drawn.");
-        using var file = File.Create(path);
-        frame.Save(file, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
-        return path;
     }
 
     public void Dispose()

@@ -18,7 +18,8 @@
         </StackPanel>
 
         <c:ZoomPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="-12,22,0,0" Target="{Binding $parent[Window].((vm:MainViewModel)DataContext).Zoom, FallbackValue=1}">
-          <Grid ColumnDefinitions="*,Auto" RowDefinitions="*,Auto" Margin="12,0,0,0">
+          <Border Padding="12,0,2,0"> <!-- a margin on the content itself is not zoomed and would push it over the edge -->
+          <Grid Name="Body" ColumnDefinitions="3*,2*" RowDefinitions="*,*">
             <Grid RowDefinitions="Auto,*">
               <ListBox Name="Tabs" Classes="tabs" SelectedIndex="0" Margin="-12,0,0,0" SelectionChanged="Tabs_SelectionChanged">
                 <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
@@ -46,22 +47,24 @@
               <v:LyricsPanel Name="LyricsPanel" Grid.Row="1" DataContext="{Binding Lyrics}" IsVisible="{Binding IsOpen}" Margin="0,8,0,0" />
             </Grid>
 
-            <StackPanel Name="NextSongs" Grid.Column="1" Width="250" Margin="48,0,0,0">
-              <TextBlock Text="Next" FontSize="16" FontWeight="Bold" Margin="0,5,0,6" />
+            <DockPanel Name="NextSongs" Grid.Column="1">
+              <TextBlock DockPanel.Dock="Top" Text="Next" FontSize="16" FontWeight="Bold" Margin="0,5,0,6" />
               <ItemsControl ItemsSource="{Binding Next}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><c:WholeRows /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:TrackRow">
-                    <Button Classes="bare" Height="34" VerticalContentAlignment="Center" Click="Next_Click" ToolTip.Tip="Play this song now">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding Track.Title}" FontSize="16" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Column="1" Classes="time" Text="{Binding Length}" FontSize="16" Margin="16,0,0,0" />
+                    <Button Classes="bare" MinHeight="34" VerticalContentAlignment="Center" Click="Next_Click" ToolTip.Tip="Play this song now">
+                      <Grid ColumnDefinitions="*,Auto" Margin="0,5">
+                        <TextBlock Text="{Binding Track.Title}" FontSize="16" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1" Classes="time" Text="{Binding Length}" FontSize="16" Margin="16,0,0,0" VerticalAlignment="Top" />
                       </Grid>
                     </Button>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-            </StackPanel>
+            </DockPanel>
           </Grid>
+          </Border>
         </c:ZoomPanel>
 
         <ListBox Name="LookChoice" Classes="choice" ScrollViewer.VerticalScrollBarVisibility="Disabled" ItemsSource="{Binding SongLooks}" SelectedItem="{Binding SongLook}" HorizontalAlignment="Right" VerticalAlignment="Top" />

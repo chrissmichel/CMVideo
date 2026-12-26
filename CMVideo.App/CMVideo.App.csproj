@@ -9,6 +9,7 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <TieredPGO>true</TieredPGO>
     <Version>0.1.0</Version>
+    <ApplicationIcon>Assets\CMVideo.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.2" />
@@ -25,6 +26,7 @@
   </ItemGroup>
   <ItemGroup>
     <AvaloniaResource Include="Assets\Fonts\*.ttf" />
+    <AvaloniaResource Include="Assets\CMVideo.ico" />
     <Content Include="Assets\Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" Link="Fonts license.txt" />
     <Content Include="Skins\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

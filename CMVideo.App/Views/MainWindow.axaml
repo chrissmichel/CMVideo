@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:CMVideo.App.ViewModels" xmlns:v="using:CMVideo.App.Views"
         x:Class="CMVideo.App.Views.MainWindow" x:DataType="vm:MainViewModel"
-        Title="CMVideo" Width="1280" Height="800" MinWidth="860" MinHeight="520"
+        Title="CMVideo" Icon="/Assets/CMVideo.ico" Width="1280" Height="800" MinWidth="860" MinHeight="520"
         WindowStartupLocation="CenterScreen" WindowDecorations="BorderOnly" ExtendClientAreaToDecorationsHint="True">
   <Panel>
     <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding !IsAlbum}">

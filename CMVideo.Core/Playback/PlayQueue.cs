@@ -4,6 +4,9 @@ namespace CMVideo.Core.Playback;
 
 public enum RepeatMode { Off, All, One }
 
+/// <summary>A queue as it is written to disk. Order and Added are places in Songs, which holds file paths.</summary>
+public sealed record SavedQueue(IReadOnlyList<string> Songs, IReadOnlyList<int> Order, int Position, IReadOnlyList<int> Added, bool Shuffle, RepeatMode Repeat);
+
 /// <summary>
 /// The list of songs being played and the rules for what comes next. It makes no sound itself,
 /// which is what lets every rule here be tested.
@@ -57,6 +60,33 @@ public sealed class PlayQueue(Random? random = null)
         _items = tracks.Select(t => new Item(t)).ToList();
         BuildOrder(_items.Count == 0 ? -1 : Math.Clamp(startIndex, 0, _items.Count - 1));
         ItemsChanged();
+    }
+
+    /// <summary>The whole queue, to carry on with after a restart. Null when it is empty.</summary>
+    public SavedQueue? Save()
+    {
+        if (_position < 0) return null;
+        var places = _items.Select((item, i) => (item, i)).ToDictionary(p => p.item, p => p.i);
+        return new SavedQueue(_items.Select(i => i.Track.Path).ToList(), _order.Select(i => places[i]).ToList(), _position,
+            _items.Where(i => i.WasAdded).Select(i => places[i]).ToList(), _shuffle, Repeat);
+    }
+
+    /// <summary>Brings a saved queue back, without the songs that are gone. False when the current song is one of them.</summary>
+    public bool Load(SavedQueue saved, Func<string, Track?> find)
+    {
+        var places = saved.Order ?? [];
+        if (saved.Songs is not { } songs || saved.Position < 0 || saved.Position >= places.Count || !places.Order().SequenceEqual(Enumerable.Range(0, songs.Count))) return false;
+
+        var added = (saved.Added ?? []).ToHashSet();
+        var items = songs.Select((path, i) => find(path) is { } track ? new Item(track) { WasAdded = added.Contains(i) } : null).ToList();
+        if (items[places[saved.Position]] is not { } current) return false;
+
+        _items = items.OfType<Item>().ToList();
+        _order = places.Select(i => items[i]).OfType<Item>().ToList();
+        _position = _order.IndexOf(current);
+        (_shuffle, Repeat) = (saved.Shuffle, saved.Repeat);
+        ItemsChanged();
+        return true;
     }
 
     public void JumpTo(int index)

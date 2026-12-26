@@ -170,4 +170,30 @@ public class PlayQueueTests
         Assert.Equal((2, "z"), (queue.AddedCount, queue.Upcoming(4)[3].Title));
         Assert.Empty(new PlayQueue().ClearAdded());
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_queue_survives_a_restart(bool shuffle)
+    {
+        var queue = new PlayQueue(new Random(3)) { Shuffle = shuffle, Repeat = RepeatMode.All };
+        queue.Load(Songs(6), 2);
+        queue.Append([Extra("x"), queue.Current!]); // the same song twice
+        queue.Next();
+        var saved = System.Text.Json.JsonSerializer.Deserialize<SavedQueue>(System.Text.Json.JsonSerializer.Serialize(queue.Save()))!;
+        var library = queue.Tracks.DistinctBy(t => t.Path).ToDictionary(t => t.Path);
+
+        var again = new PlayQueue();
+        Assert.True(again.Load(saved, library.GetValueOrDefault));
+        Assert.Equal((queue.Current, Coming(queue), 1, shuffle, RepeatMode.All), (again.Current, Coming(again), again.AddedCount, again.Shuffle, again.Repeat));
+
+        string gone = queue.Upcoming(3)[2].Title;
+        library.Remove(queue.Upcoming(3)[2].Path);
+        Assert.True(again.Load(saved, library.GetValueOrDefault));
+        Assert.Equal(string.Join(' ', Coming(queue).Split(' ').Where(s => s != gone.Replace("Song ", ""))), Coming(again));
+
+        Assert.False(again.Load(saved, _ => null));
+        Assert.False(again.Load(saved with { Order = [0, 0, 9] }, library.GetValueOrDefault)); // a damaged file
+        Assert.Null(new PlayQueue().Save());
+    }
 }

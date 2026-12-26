@@ -22,7 +22,7 @@ public sealed class App : Application
             desktop.MainWindow.Opened += Load;
             desktop.Exit += (_, _) =>
             {
-                main.SaveSettings();
+                main.SaveEverything();
                 services.Dispose();
             };
 

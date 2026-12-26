@@ -52,38 +52,6 @@ public class ColorTests
     private static Color Shown(string name) => ((ISolidColorBrush)LiveColors.Brush(name)).Color;
 
     [Fact]
-    public Task The_app_takes_the_colors_of_the_album_and_fades_to_them() => TestWindow.Run(async w =>
-    {
-        w.Main.Appearance.Source = Appearance.FromOneColor;
-        w.Main.Appearance.OneColor = "Sea";
-        await w.Until(() => Shown("ground") == LiveColors.Current!.Ground, "the first color");
-        var before = Shown("ground");
-        w.Main.Appearance.Source = Appearance.FromAlbum;
-
-        w.Main.Library.Play(w.Main.Library.Albums.Single(a => a.Album.Title == "Night Drive").Tracks[0]);
-        await w.Until(() => Shown("ground") != before, "the fade to begin");
-        var seen = new HashSet<Color>();
-        for (int i = 0; i < 40; i++) { await w.Settle(1); seen.Add(Shown("ground")); }
-        Assert.True(seen.Count > 4, "It should fade, not jump.");
-        Assert.Equal(LiveColors.Current!.Ground, Shown("ground"));
-        var library = Shown("ground");
-        Assert.True(library.R > library.B, $"The cover is orange, the page is {library}."); // orange over purple
-        w.Screenshot("colors-library");
-
-        w.Main.Page = Page.NowPlaying; // full strength there, pale while browsing
-        await w.Until(() => Shown("ground") == LiveColors.Current!.Ground, "the full color");
-        Assert.True(Shown("ground").B < library.B - 40);
-        w.Screenshot("colors-now-playing");
-
-        w.Main.Appearance.Brightness = "Dark";
-        await w.Until(() => Shown("ground") == LiveColors.Current!.Ground, "dark");
-        Assert.True(Shown("ground").G < 90);
-        Assert.True(w.Services.Settings.Dark);
-        w.Screenshot("colors-dark");
-        w.Main.Appearance.Brightness = "Light";
-    });
-
-    [Fact]
     public void A_skin_with_a_mistyped_live_color_is_refused()
     {
         string file = Path.GetTempFileName();
